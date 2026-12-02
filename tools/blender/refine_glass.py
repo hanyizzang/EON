@@ -1,6 +1,7 @@
 """Meshy 유리꽃 다듬기: 메시 정리 + 유리 재질 + 발광 중심 + 물방울/파편 → 웹 GLB, 원본 구도 렌더.
 
-사용: blender -b -P tools/blender/refine_glass.py -- <meshy.glb> <out.glb> [render.png]
+사용: [PLANT_KIND=fire] blender -b -P tools/blender/refine_glass.py -- <meshy.glb> <out.glb> [render.png]
+PLANT_KIND(기본 glass)로 식물별 장식을 고른다. 소재 질감 자체는 웹 셰이더(src/components/three/Specimen.tsx)가 담당.
 """
 import math
 import os
@@ -119,18 +120,31 @@ core.name = "core_glow"
 core.data.materials.append(core_mat)
 extras.append(core)
 
-# ── 5. 물방울·파편 ──────────────────────────────
-for k in range(28):
+# ── 5. 식물별 장식 ─────────────────────────────
+# (물방울 수, 물방울 크기 배율, 파편 수, 발광 입자 수). 발광 입자는 core 재질(불씨·전기 불꽃)
+KIND = os.environ.get("PLANT_KIND", "glass")
+EXTRAS = {
+    "glass": (28, 1, 7, 0), "water": (28, 1.3, 0, 0), "ice": (0, 1, 12, 0), "metal": (0, 1, 7, 0),
+    "fire": (0, 1, 0, 34), "electric": (0, 1, 0, 24), "smoke": (0, 1, 0, 0),
+    "silk": (8, 1, 0, 0), "gel": (14, 2.2, 0, 0), "clear": (14, 1, 0, 0),
+}
+n_drop, drop_scale, n_shard, n_spark = EXTRAS[KIND]
+print("[refine] kind", KIND)
+for k in range(n_drop + n_spark):
     a = rng.uniform(0, 2 * math.pi)
     r = rng.uniform(0.5, 1.9)
-    loc = Vector((math.cos(a) * r, rng.uniform(-0.4, 0.4), center.z + math.sin(a) * r * 0.9))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=rng.uniform(0.008, 0.022), location=loc)
+    spark = k >= n_drop
+    # 불씨·불꽃은 꽃머리 위쪽으로 치우쳐 떠오르는 느낌
+    z = center.z + (abs(math.sin(a)) * r * 1.1 if spark else math.sin(a) * r * 0.9)
+    loc = Vector((math.cos(a) * r, rng.uniform(-0.4, 0.4), z))
+    rad = rng.uniform(0.006, 0.016) if spark else rng.uniform(0.008, 0.022) * drop_scale
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=rad, location=loc)
     d = bpy.context.active_object
-    d.name = f"droplet_{k}"
+    d.name = f"{'spark' if spark else 'droplet'}_{k}"
     bpy.ops.object.shade_smooth()
-    d.data.materials.append(glass)
+    d.data.materials.append(core_mat if spark else glass)
     extras.append(d)
-for k in range(7):
+for k in range(n_shard):
     a = rng.uniform(0, 2 * math.pi)
     r = rng.uniform(1.3, 2.0)
     loc = Vector((math.cos(a) * r, rng.uniform(-0.3, 0.3), max(0.25, center.z + math.sin(a) * r * 1.1)))

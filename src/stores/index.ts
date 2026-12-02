@@ -21,17 +21,21 @@ export const useSelection = create<SelectionState>()(
   ),
 );
 
-/** BOTANICAL 카메라 위치 — 상세에서 돌아올 때 복구. */
+/** BOTANICAL 정면 식물 — 상세에서 돌아올 때 복구. drag: 드래그 중 회전 오프셋(rad), 장면이 프레임마다 읽는다. */
 type BotanicalState = {
   index: number;
   hovered: string | null;
+  drag: number;
   setIndex: (i: number) => void;
   setHovered: (id: string | null) => void;
+  setDrag: (rad: number) => void;
 };
 
 export const useBotanical = create<BotanicalState>()((set) => ({
   index: 0,
   hovered: null,
+  drag: 0,
   setIndex: (index) => set({ index }),
   setHovered: (hovered) => set({ hovered }),
+  setDrag: (drag) => set({ drag }),
 }));

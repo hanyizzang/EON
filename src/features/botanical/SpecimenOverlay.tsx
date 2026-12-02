@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { IngredientObject } from "@/components/ui/IngredientObject";
 import { PLANTS, getPlant, type Ingredient } from "@/data/catalog";
@@ -26,12 +27,18 @@ function IngredientCard({ ing, align, color }: { ing: Ingredient; align: "left" 
 export function SpecimenOverlay({ id }: { id: string }) {
   const plant = getPlant(id)!;
   const idx = PLANTS.findIndex((p) => p.id === id);
-  const prev = PLANTS[idx - 1];
-  const next = PLANTS[idx + 1];
+  const prev = PLANTS[(idx + PLANTS.length - 1) % PLANTS.length]; // 원형 배치라 양 끝이 이어짐
+  const next = PLANTS[(idx + 1) % PLANTS.length];
   const setIndex = useBotanical((s) => s.setIndex);
+  const router = useRouter();
 
   // 상세에서 전체로 돌아가면 이 식물 위치에서 갤러리가 이어지도록 기록
   useEffect(() => setIndex(idx), [idx, setIndex]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && router.push("/botanical");
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
 
   const left = plant.ingredients.slice(0, 2);
   const right = plant.ingredients.slice(2);
@@ -73,7 +80,7 @@ export function SpecimenOverlay({ id }: { id: string }) {
           >
             ALL SPECIMENS
           </Link>
-          <p className="label mt-3 !text-[9px] opacity-50">드래그로 회전 · 휠로 확대 · 3D는 임시 형태(placeholder)</p>
+          <p className="label mt-3 !text-[9px] opacity-50">드래그로 회전 · ESC로 돌아가기</p>
         </div>
         <Link
           href={next ? `/botanical/${next.id}` : "#"}
