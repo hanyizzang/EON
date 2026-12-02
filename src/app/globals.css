@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* DESIGN_SYSTEM.md 추천 토큰 (대비 테스트 후 조정 가능) */
+@theme {
+  --color-void: #08090b;
+  --color-carbon: #14171b;
+  --color-alloy: #353b42;
+  --color-silver: #a4adb5;
+  --color-light: #eceff1;
+  --font-display: var(--font-grotesk), "Pretendard Variable", sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, var(--font-grotesk), sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+html {
+  background: var(--color-void);
+  color: var(--color-light);
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-void);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-light);
+  color: var(--color-void);
+}
+
+:focus-visible {
+  outline: 1px solid var(--color-light);
+  outline-offset: 3px;
+}
+
+/* 연구 코드·라벨 */
+.label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-silver);
+}
+
+.hairline {
+  border-color: color-mix(in srgb, var(--color-alloy) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}

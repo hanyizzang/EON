@@ -1,0 +1,35 @@
+name: CI
+
+# 빠른 개발 단계: lint + build만 검사한다. 테스트는 최종 사이트 완성 후 복원.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  # 비공개 무료 플랜은 GitHub auto-merge(필수 검사)를 못 쓰므로 검사 통과 후 직접 squash 머지.
+  # ponytail: GITHUB_TOKEN 머지는 main push CI를 다시 트리거하지 않는다(PR에서 이미 검사됨).
+  automerge:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - run: gh pr merge "$PR" --squash --delete-branch -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
