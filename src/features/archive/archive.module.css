@@ -1,0 +1,247 @@
+.page {
+  min-height: 100vh;
+  padding: 108px clamp(20px, 2.6vw, 48px) 96px;
+}
+
+.populated {
+  padding: clamp(108px, 8.2vw, 128px) clamp(24px, 4.35vw, 72px) 96px;
+  background: radial-gradient(ellipse at 50% 47%, #111216 0%, #08090b 76%);
+}
+
+.intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-block-end: 56px;
+}
+
+.intro > div {
+  align-self: flex-start;
+}
+
+.intro h1 {
+  margin-block-start: 12px;
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.11;
+  letter-spacing: -0.025em;
+}
+
+.populated .intro {
+  gap: 32px;
+  margin-block-end: clamp(32px, 3vw, 48px);
+}
+
+.populated .intro h1 {
+  font-size: clamp(36px, 3vw, 48px);
+  line-height: 1.14;
+}
+
+.introCopy {
+  max-width: 476px;
+  color: #c1c8cf;
+  font-size: 14px;
+  line-height: 1.65;
+  text-align: right;
+  word-break: keep-all;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.3vw, 21px);
+}
+
+.card {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: clamp(212px, 16.8vw, 264px);
+  border: 1px solid #2c2e33;
+  border-radius: 4px;
+  background: #0b0c0f;
+}
+
+.card:has(a:hover, a:focus-visible) {
+  border-color: #666974;
+}
+
+.cardContent {
+  display: grid;
+  grid-template-columns: 45.5% minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  border-radius: inherit;
+}
+
+.bottle {
+  --bottle-light: 183 150 233;
+  position: relative;
+  align-self: stretch;
+  min-height: 180px;
+  background:
+    radial-gradient(ellipse 35% 9% at 53% 81%, rgb(var(--bottle-light) / 28%), transparent),
+    radial-gradient(ellipse 63% 45% at 53% 61%, rgb(var(--bottle-light) / 10%), transparent);
+}
+
+.bottle[data-material="alloy"] {
+  --bottle-light: 239 195 177;
+}
+
+.bottle[data-material="frost"] {
+  --bottle-light: 155 191 250;
+}
+
+.bottle img {
+  padding: 13% 14% 17%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 13px rgb(0 0 0 / 48%));
+}
+
+.cardBody {
+  position: relative;
+  min-width: 0;
+  padding: 28px clamp(13px, 1.58vw, 26px) 34px;
+  overflow-wrap: anywhere;
+}
+
+.cardBody::before {
+  position: absolute;
+  inset: 18% auto 17% 0;
+  width: 1px;
+  background: #292b30;
+  content: "";
+}
+
+.recordCode,
+.cardBody time {
+  color: #c0c4cd;
+  font: 400 12px/1.5 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.cardBody h2 {
+  margin-block: 9px 17px;
+  color: var(--color-light);
+  font-size: clamp(24px, 2vw, 32px);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.essences {
+  margin-block-start: 20px;
+  padding-block-start: 15px;
+  border-block-start: 1px solid #292b30;
+  color: #c8cbd2;
+  font-size: 14px;
+  line-height: 1.52;
+}
+
+.actions {
+  position: absolute;
+  z-index: 1;
+  inset: 5px 6px auto auto;
+  color: var(--color-silver);
+}
+
+.actions summary {
+  display: grid;
+  min-width: 32px;
+  min-height: 28px;
+  place-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.actions summary::-webkit-details-marker {
+  display: none;
+}
+
+.actions[open] summary,
+.actions summary:hover {
+  color: var(--color-light);
+}
+
+.actionMenu {
+  position: absolute;
+  inset: 100% 0 auto auto;
+  display: grid;
+  min-width: max-content;
+  padding: 5px;
+  border: 1px solid #34363a;
+  background: var(--color-carbon);
+}
+
+.actionMenu button {
+  padding: 8px 12px;
+  color: var(--color-light);
+  text-align: left;
+  cursor: pointer;
+}
+
+.actionMenu button:hover {
+  background: var(--color-alloy);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 24px;
+  padding-block: 80px;
+}
+
+.empty a {
+  font: 400 11px/1.5 var(--font-mono);
+  letter-spacing: 0.2em;
+  text-decoration: underline;
+  text-underline-offset: 8px;
+}
+
+.status {
+  padding-block: 24px;
+  color: var(--color-silver);
+}
+
+@media (min-width: 900px) and (max-width: 1000px) {
+  .page:not(.populated) .intro {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .page {
+    padding-block-start: 94px;
+  }
+
+  .populated {
+    padding-inline: 20px;
+  }
+
+  .intro,
+  .populated .intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+  }
+
+  .introCopy {
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    min-height: 204px;
+  }
+}

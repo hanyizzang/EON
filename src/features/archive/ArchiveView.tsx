@@ -1,109 +1,183 @@
 "use client";
 
+import { liveQuery } from "dexie";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getIngredient, getPlant } from "@/data/catalog";
+import { getIngredient } from "@/data/catalog";
+import { blendEssenceCopy } from "@/features/blend/blendLibraryCopy";
 import { useObjectUrl } from "@/features/result/useLocalRecord";
 import { FILE_NAMES, db, downloadBlob, type ArchiveRecord, type FileKey } from "@/lib/db";
+import { playfairDisplay } from "@/lib/fonts";
+import styles from "./archive.module.css";
 
-function Card({ r, onDelete }: { r: ArchiveRecord; onDelete: () => void }) {
-  const thumb = useObjectUrl(r.image);
-  const plants = [...new Set(r.ingredientIds.map((id) => getIngredient(id)?.plantId).filter(Boolean))] as string[];
+const bottles = {
+  liquid: "/eon-home/perfume-lavender-cutout.webp",
+  alloy: "/eon-archive/alloy.webp",
+  frost: "/eon-archive/frost.webp",
+};
+
+type Material = keyof typeof bottles;
+
+const materialByPlant: Partial<Record<string, Material>> = {
+  fluid: "liquid",
+  alloy: "alloy",
+  frost: "frost",
+};
+
+type Scent = {
+  code: string;
+  name: string;
+  createdAt: string;
+  essences: string[];
+  material: Material;
+  record?: ArchiveRecord;
+};
+
+const previewScents = [
+  { code: "No. 024", name: "Velis", createdAt: "2026-12-03", ingredientIds: ["frost-01", "frost-03", "frost-05"], material: "frost" },
+  { code: "No. 023", name: "Nerune", createdAt: "2026-12-01", ingredientIds: ["alloy-01", "fluid-04", "mist-04"], material: "alloy" },
+  { code: "No. 022", name: "Cael", createdAt: "2026-11-28", ingredientIds: ["fluid-01", "fluid-02", "fluid-05"], material: "liquid" },
+  { code: "No. 021", name: "Luneth", createdAt: "2026-11-25", ingredientIds: ["frost-02", "frost-04", "mist-05"], material: "frost" },
+  { code: "No. 020", name: "Aevor", createdAt: "2026-11-20", ingredientIds: ["alloy-02", "alloy-04", "alloy-05"], material: "alloy" },
+  { code: "No. 019", name: "Serin", createdAt: "2026-11-18", ingredientIds: ["fluid-03", "mist-02", "alloy-03"], material: "liquid" },
+] satisfies (Omit<Scent, "essences"> & { ingredientIds: string[] })[];
+
+const archiveNotice = "기록은 로그인 없이 이 브라우저에만 저장되며 다른 기기와 동기화되지 않습니다. 데이터 삭제나 저장 공간 부족으로 사라질 수 있으니 중요한 결과는 다운로드해 보관하세요.";
+const downloads: [FileKey, string][] = [["image", "Image"], ["model3d", "GLB"], ["mood", "Mood"]];
+const dateFormat = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "Asia/Seoul" });
+
+function toScent(record: ArchiveRecord): Scent {
+  const essences: string[] = [];
+  let material: Material | undefined;
+  for (const id of record.ingredientIds) {
+    const ingredient = getIngredient(id);
+    essences.push(blendEssenceCopy[id]?.nameEn ?? ingredient?.nameEn ?? id);
+    material ??= ingredient && materialByPlant[ingredient.plantId];
+  }
+  return {
+    record,
+    code: record.code,
+    name: record.profile.name,
+    createdAt: record.createdAt,
+    essences,
+    material: material ?? "liquid",
+  };
+}
+
+function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: ArchiveRecord) => void }) {
+  const { record, material } = scent;
+  const photo = useObjectUrl(record?.image);
+  const date = new Date(scent.createdAt);
+  const dateLabel = Number.isNaN(date.getTime()) ? scent.createdAt : dateFormat.format(date).replaceAll("-", ".");
+
+  const content = (
+    <>
+      <div className={styles.bottle} data-material={material}>
+        <Image
+          src={photo ?? bottles[material]}
+          alt={photo ? `${scent.name} 향수병` : "향수병 예시"}
+          fill
+          unoptimized
+        />
+      </div>
+      <div className={styles.cardBody}>
+        <p className={styles.recordCode}>{scent.code}</p>
+        <h2 className={playfairDisplay.className}>{scent.name}</h2>
+        <time dateTime={scent.createdAt}>{dateLabel}</time>
+        {scent.essences.length > 0 && (
+          <p className={styles.essences}>
+            {scent.essences.slice(0, 3).join(" / ")}
+            {scent.essences.length > 3 && ` / +${scent.essences.length - 3}`}
+          </p>
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <article className="group">
-      <Link href={`/result/${r.id}`} className="hairline relative block aspect-[4/5] overflow-hidden border bg-carbon/40">
-        {thumb ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 로컬 Blob
-          <img src={thumb} alt={`${r.profile.name} 향수병`} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />
-        ) : (
-          <span className="label absolute inset-0 flex items-center justify-center">NO IMAGE</span>
-        )}
-      </Link>
-      <div className="mt-4 flex items-start justify-between gap-4">
-        <div>
-          <p className="label">{r.code}</p>
-          <h2 className="font-display mt-1 text-xl text-light">{r.profile.name}</h2>
-          <p className="text-xs text-silver">
-            {r.profile.nameKo} · {new Date(r.createdAt).toLocaleDateString("ko-KR")}
-          </p>
-          <p className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-silver">
-            <span>{r.ingredientIds.length}종</span>
-            {plants.map((pid) => (
-              <span key={pid} style={{ color: getPlant(pid)?.color }}>
-                {getPlant(pid)?.nameEn}
-              </span>
-            ))}
-          </p>
-        </div>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 font-mono text-[10px] tracking-[0.18em]">
-        {(["image", "model3d", "mood"] as FileKey[]).map((k) =>
-          r[k] ? (
-            <button key={k} onClick={() => downloadBlob(r[k]!, `${r.code}-${FILE_NAMES[k]}`)} className="text-silver hover:text-light">
-              ↓ {k === "image" ? "IMAGE" : k === "model3d" ? "GLB" : "MOOD"}
-            </button>
-          ) : null,
-        )}
-        <button onClick={onDelete} className="ml-auto text-silver hover:text-[#ff9b8a]">
-          DELETE
-        </button>
-      </div>
+    <article className={styles.card}>
+      {record ? (
+        <>
+          <Link className={styles.cardContent} href={`/result/${record.id}`}>{content}</Link>
+          <details className={styles.actions}>
+            <summary aria-label={`${scent.name} 기록 관리`}>···</summary>
+            <div className={styles.actionMenu}>
+              {downloads.map(([key, label]) => {
+                const file = record[key];
+                return file && (
+                  <button key={key} type="button" onClick={() => downloadBlob(file, `${record.code}-${FILE_NAMES[key]}`)}>
+                    {label} 다운로드
+                  </button>
+                );
+              })}
+              <button type="button" onClick={() => onDelete(record)}>기록 삭제</button>
+            </div>
+          </details>
+        </>
+      ) : (
+        <div className={styles.cardContent}>{content}</div>
+      )}
     </article>
   );
 }
 
-export function ArchiveView() {
+export function ArchiveView({ preview = false }: { preview?: boolean }) {
   const [records, setRecords] = useState<ArchiveRecord[] | null>(null);
-  const [usage, setUsage] = useState<string>();
-
-  const load = () =>
-    db.records
-      .orderBy("createdAt")
-      .reverse()
-      .toArray()
-      .then(setRecords, () => setRecords([]));
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
-    load();
-    navigator.storage?.estimate?.().then((e) => {
-      if (e.usage != null && e.quota) setUsage(`${(e.usage / 1048576).toFixed(1)} MB / ${(e.quota / 1073741824).toFixed(1)} GB`);
+    if (preview) return;
+    const subscription = liveQuery(() => db.records.orderBy("createdAt").reverse().toArray()).subscribe({
+      next: setRecords,
+      error: () => setError("저장된 기록을 불러오지 못했습니다."),
     });
-  }, []);
+    return () => subscription.unsubscribe();
+  }, [preview]);
 
-  async function remove(r: ArchiveRecord) {
-    if (!confirm(`“${r.profile.name}” 기록을 이 브라우저에서 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) return;
-    await db.records.delete(r.id);
-    load();
+  async function remove(record: ArchiveRecord) {
+    if (!confirm(`“${record.profile.name}” 기록을 이 브라우저에서 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) return;
+    try {
+      await db.transaction("rw", db.records, db.pendingRecords, async () => {
+        await db.pendingRecords.delete(record.id);
+        await db.records.delete(record.id);
+      });
+      setError(undefined);
+    } catch {
+      setError("기록을 삭제하지 못했습니다. 다시 시도해 주세요.");
+    }
   }
 
+  const scents = preview
+    ? previewScents.map<Scent>(({ ingredientIds, ...scent }) => ({
+        ...scent,
+        essences: ingredientIds.map((id) => blendEssenceCopy[id]?.nameEn ?? id),
+      }))
+    : records?.map(toScent);
+  const populated = Boolean(scents?.length);
+
   return (
-    <main className="min-h-screen px-10 pb-24 pt-28">
-      <header className="mb-14 flex items-end justify-between gap-10">
+    <main className={`${styles.page}${populated ? ` ${styles.populated}` : ""}`}>
+      <header className={styles.intro}>
         <div>
-          <p className="label">Archive · Local Records</p>
-          <h1 className="font-display mt-3 text-4xl font-light tracking-tight">Your Synthesized Scents</h1>
+          <p className="label">{populated ? "Archive" : "Archive · Local Records"}</p>
+          <h1 className={playfairDisplay.className}>{populated ? "My Fragrance Archive" : "Your Synthesized Scents"}</h1>
         </div>
-        <p className="max-w-md text-right text-xs leading-relaxed text-silver">
-          기록은 로그인 없이 이 브라우저에만 저장되며 다른 기기와 동기화되지 않습니다. 브라우저 데이터 삭제나 저장 공간 부족으로 사라질 수 있으니 중요한 결과는 다운로드해 보관하세요.
-          {usage && <span className="mt-1 block font-mono text-[10px] text-silver/70">사용 중 {usage}</span>}
-        </p>
+        <p className={styles.introCopy}>{archiveNotice}</p>
       </header>
 
-      {records === null ? (
-        <p className="text-silver">불러오는 중…</p>
-      ) : records.length === 0 ? (
-        <div className="flex flex-col items-start gap-6 py-20">
-          <p className="text-light">아직 저장된 향이 없습니다.</p>
-          <Link href="/blend" className="font-mono text-[11px] tracking-[0.2em] text-light underline underline-offset-8">
-            BLEND LAB에서 첫 향 만들기
-          </Link>
+      {error && <p className={styles.status} role="alert">{error}</p>}
+      {scents?.length ? (
+        <section className={styles.grid} aria-label={preview ? "예시 향수 기록" : "저장된 향수 기록"}>
+          {scents.map((scent) => <ArchiveCard key={scent.record?.id ?? scent.code} scent={scent} onDelete={remove} />)}
+        </section>
+      ) : scents ? (
+        <div className={styles.empty}>
+          <p>아직 저장된 향이 없습니다.</p>
+          <Link href="/blend">BLEND LAB에서 첫 향 만들기</Link>
         </div>
-      ) : (
-        <div className="grid grid-cols-3 gap-x-10 gap-y-16 2xl:grid-cols-4">
-          {records.map((r) => (
-            <Card key={r.id} r={r} onDelete={() => remove(r)} />
-          ))}
-        </div>
+      ) : !error && (
+        <p className={styles.status} role="status">불러오는 중…</p>
       )}
     </main>
   );
