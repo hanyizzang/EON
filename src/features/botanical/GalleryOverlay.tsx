@@ -12,7 +12,7 @@ export function GalleryOverlay() {
   const hovered = useBotanical((s) => s.hovered);
   const plant = PLANTS[index];
   const shown = PLANTS.find((p) => p.id === hovered) ?? plant;
-  const go = (d: number) => setIndex(Math.min(PLANTS.length - 1, Math.max(0, index + d)));
+  const go = (d: number) => setIndex((index + d + PLANTS.length) % PLANTS.length); // 원형: 끝에서 처음으로 이어짐
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -30,7 +30,7 @@ export function GalleryOverlay() {
         <p className="label">Cultivation Hall</p>
         <h1 className="font-display mt-3 text-4xl font-light tracking-tight text-light">Botanical Archive</h1>
         <p className="mt-3 max-w-xs text-sm leading-relaxed text-silver">
-          연구소에서 배양 중인 열 개의 표본. 좌우로 드래그해 둘러보고, 식물을 눌러 가까이 관찰하세요.
+          당신을 둘러싼 열 개의 표본. 좌우로 드래그해 둘러보고, 식물을 눌러 가까이 관찰하세요.
         </p>
       </div>
 
@@ -47,17 +47,15 @@ export function GalleryOverlay() {
         <div className="pointer-events-auto flex items-center gap-6">
           <button
             onClick={() => go(-1)}
-            disabled={index === 0}
             aria-label="이전 식물"
-            className="hairline flex h-11 w-11 items-center justify-center rounded-full border text-light transition hover:bg-light hover:text-void disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-light"
+            className="hairline flex h-11 w-11 items-center justify-center rounded-full border text-light transition hover:bg-light hover:text-void"
           >
             ←
           </button>
           <button
             onClick={() => go(1)}
-            disabled={index === PLANTS.length - 1}
             aria-label="다음 식물"
-            className="hairline flex h-11 w-11 items-center justify-center rounded-full border text-light transition hover:bg-light hover:text-void disabled:opacity-25 disabled:hover:bg-transparent disabled:hover:text-light"
+            className="hairline flex h-11 w-11 items-center justify-center rounded-full border text-light transition hover:bg-light hover:text-void"
           >
             →
           </button>

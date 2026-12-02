@@ -10,24 +10,24 @@ const BotanicalScene = dynamic(() => import("./BotanicalScene").then((m) => m.Bo
 
 export function BotanicalShell({ children }: { children: React.ReactNode }) {
   const { id } = useParams<{ id?: string }>();
-  const drag = useRef<{ x: number; start: number } | null>(null);
+  const drag = useRef<number | null>(null);
 
-  // 갤러리에서만: 좌우 드래그로 식물 간 이동
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (id) return;
-    drag.current = { x: e.clientX, start: useBotanical.getState().index };
-  };
+  // 갤러리: 드래그로 링 회전, 놓으면 가장 가까운 식물로 정렬. 상세: 드래그로 식물 회전, 놓으면 원위치
+  const onPointerDown = (e: React.PointerEvent) => (drag.current = e.clientX);
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!drag.current) return;
-    const steps = Math.round((drag.current.x - e.clientX) / 220);
-    const next = Math.min(PLANTS.length - 1, Math.max(0, drag.current.start + steps));
-    if (next !== useBotanical.getState().index) useBotanical.getState().setIndex(next);
+    if (drag.current !== null) useBotanical.getState().setDrag((drag.current - e.clientX) * 0.004);
   };
-  const end = () => (drag.current = null);
+  const end = () => {
+    if (drag.current === null) return;
+    drag.current = null;
+    const { index, drag: d, setIndex, setDrag } = useBotanical.getState();
+    if (!id) setIndex((((index + Math.round(d / ((Math.PI * 2) / PLANTS.length))) % PLANTS.length) + PLANTS.length) % PLANTS.length);
+    setDrag(0);
+  };
 
   return (
     <div
-      className="fixed inset-0 touch-none select-none"
+      className="fixed inset-0 touch-none select-none bg-black"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={end}

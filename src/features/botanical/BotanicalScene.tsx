@@ -1,144 +1,102 @@
 "use client";
 
-import { CameraControls, MeshReflectorMaterial } from "@react-three/drei";
+import { Sparkles, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import CameraControlsImpl from "camera-controls";
+import { Bloom, ChromaticAberration, EffectComposer } from "@react-three/postprocessing";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { Suspense, useRef } from "react";
 import * as THREE from "three";
-import { PlaceholderPlant } from "@/components/three/PlaceholderPlant";
 import { SceneCanvas } from "@/components/three/SceneCanvas";
-import { StudioLights } from "@/components/three/StudioLights";
+import { GlassEnvironment, MirrorFloor, PlantModel } from "@/components/three/Specimen";
 import { PLANTS } from "@/data/catalog";
 import { useBotanical } from "@/stores";
 
-export const SPACING = 5.2;
-const ACTION = CameraControlsImpl.ACTION;
+const R = 7; // 원형 배치 반지름
+const STEP = (Math.PI * 2) / PLANTS.length;
+const EYE = 1.8; // 눈높이 = 식물(Blender 정규화 높이 3.6) 중심
+const FOV = { ring: 50, focus: 37 }; // 확대는 렌즈 줌: 사용자는 계속 중앙에 서 있다
+const FOCUS_PITCH = 0.07; // 상세에서 살짝 올려다봐 식물을 상단 제목 아래로 내림
+const { damp, euclideanModulo } = THREE.MathUtils;
 
-function Specimens({ focusId }: { focusId?: string }) {
+PLANTS.forEach((p) => useGLTF.preload(`/models/plants/${p.model}.glb`, "/draco/"));
+
+/** 링을 돌려 index 식물을 정면(-z)에 둔다. 카메라 대신 링을 돌리므로 정면 식물은 늘 /dev/glass와 같은 조명을 받는다. */
+function Ring({ focused }: { focused: boolean }) {
   const router = useRouter();
-  const hovered = useBotanical((s) => s.hovered);
   const setHovered = useBotanical((s) => s.setHovered);
+  const ring = useRef<THREE.Group>(null);
+  const plants = useRef<(THREE.Group | null)[]>([]);
+
+  useFrame(({ camera }, dt) => {
+    const { index, drag, hovered } = useBotanical.getState();
+    const g = ring.current!;
+    // 가장 가까운 동치각으로 → 10번째에서 1번째로 넘어갈 때 한 바퀴 돌지 않음
+    const goal = index * STEP + (focused ? 0 : drag);
+    const diff = euclideanModulo(goal - g.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
+    g.rotation.y = damp(g.rotation.y, g.rotation.y + diff, 5, dt);
+    plants.current.forEach((p, i) => {
+      if (!p) return;
+      const front = i === index;
+      p.rotation.y = damp(p.rotation.y, focused && front ? drag * 2 : 0, 6, dt); // 상세: 드래그로 식물 회전
+      p.scale.setScalar(damp(p.scale.x, !focused && hovered === PLANTS[i].id ? 1.05 : 1, 6, dt));
+    });
+    const cam = camera as THREE.PerspectiveCamera;
+    cam.fov = damp(cam.fov, focused ? FOV.focus : FOV.ring, 3.5, dt);
+    cam.rotation.x = damp(cam.rotation.x, focused ? FOCUS_PITCH : 0, 3.5, dt);
+    cam.updateProjectionMatrix();
+  });
+
   return (
-    <>
-      {PLANTS.map((p, i) => {
-        const x = i * SPACING;
-        const lit = hovered === p.id || focusId === p.id;
-        return (
+    <group ref={ring}>
+      {PLANTS.map((p, i) => (
+        <group key={p.id} rotation-y={-i * STEP}>
           <group
-            key={p.id}
-            position={[x, 0, 0]}
+            ref={(el) => {
+              plants.current[i] = el;
+            }}
+            position={[0, 0, -R]}
             onPointerOver={(e) => {
-              if (focusId) return;
+              if (focused) return;
               e.stopPropagation();
               setHovered(p.id);
               document.body.style.cursor = "pointer";
             }}
             onPointerOut={() => {
-              if (focusId) return;
               setHovered(null);
               document.body.style.cursor = "";
             }}
             onClick={(e) => {
-              if (focusId || e.delta > 6) return; // 드래그는 클릭으로 보지 않음
+              if (focused || e.delta > 6) return; // 드래그는 클릭으로 보지 않음
               e.stopPropagation();
               document.body.style.cursor = "";
+              setHovered(null);
               router.push(`/botanical/${p.id}`);
             }}
           >
-            <PlaceholderPlant form={p.form} color={p.color} active={lit} />
-            {/* 받침 */}
-            <mesh position={[0, -0.02, 0]} receiveShadow>
-              <cylinderGeometry args={[0.9, 1, 0.04, 64]} />
-              <meshStandardMaterial color="#14171b" metalness={0.6} roughness={0.35} />
-            </mesh>
-            <mesh position={[0, 0.005, 0]} rotation-x={-Math.PI / 2}>
-              <ringGeometry args={[0.92, 0.935, 96]} />
-              <meshBasicMaterial color={p.color} transparent opacity={lit ? 0.9 : 0.18} />
-            </mesh>
-            <HoverLight color={p.color} lit={lit} />
+            <Suspense fallback={null}>
+              <PlantModel model={p.model} />
+            </Suspense>
+            <Sparkles count={20} scale={[4.5, 4, 2]} position={[0, 2.1, 0]} size={1.8} speed={0.15} opacity={0.2} color="#ffffff" />
           </group>
-        );
-      })}
-    </>
+        </group>
+      ))}
+    </group>
   );
-}
-
-function HoverLight({ color, lit }: { color: string; lit: boolean }) {
-  const ref = useRef<THREE.SpotLight>(null);
-  useFrame((_, dt) => {
-    if (ref.current) ref.current.intensity = THREE.MathUtils.damp(ref.current.intensity, lit ? 90 : 26, 3, dt);
-  });
-  return (
-    <spotLight ref={ref} position={[0, 7, 1.5]} angle={0.35} penumbra={0.9} intensity={26} color={color} distance={14} decay={1.6} />
-  );
-}
-
-function Camera({ focusIndex }: { focusIndex: number | null }) {
-  const ref = useRef<CameraControls>(null);
-  const index = useBotanical((s) => s.index);
-  const first = useRef(true);
-
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const animate = !first.current;
-    first.current = false;
-    if (focusIndex !== null) {
-      // 상세: 식물 앞 근접, 회전·확대만 허용
-      const x = focusIndex * SPACING;
-      c.mouseButtons.left = ACTION.ROTATE;
-      c.mouseButtons.wheel = ACTION.DOLLY;
-      c.minDistance = 2.4;
-      c.maxDistance = 7;
-      c.minPolarAngle = 0.5;
-      c.maxPolarAngle = 1.75;
-      c.setLookAt(x, 2.8, 5.2, x, 2.5, 0, animate);
-    } else {
-      // 갤러리: 좌우 이동은 드래그/버튼이 담당 (단일 제어 주체)
-      const x = index * SPACING;
-      c.mouseButtons.left = ACTION.NONE;
-      c.mouseButtons.wheel = ACTION.NONE;
-      c.mouseButtons.right = ACTION.NONE;
-      c.minDistance = 0;
-      c.maxDistance = Infinity;
-      c.minPolarAngle = 0;
-      c.maxPolarAngle = Math.PI;
-      c.setLookAt(x, 2.6, 8.4, x, 1.25, 0, animate);
-    }
-  }, [focusIndex, index]);
-
-  return <CameraControls ref={ref} makeDefault smoothTime={0.6} draggingSmoothTime={0.15} />;
 }
 
 export function BotanicalScene() {
-  const params = useParams<{ id?: string }>();
-  const focusId = params.id;
-  const focusIndex = focusId ? PLANTS.findIndex((p) => p.id === focusId) : -1;
-
+  const { id } = useParams<{ id?: string }>();
   return (
-    <SceneCanvas camera={{ position: [0, 3.1, 8.2], fov: 38 }} shadows>
-      <color attach="background" args={["#08090b"]} />
-      <fog attach="fog" args={["#08090b", 10, 30]} />
-      <StudioLights />
-      <Specimens focusId={focusId} />
-      <mesh rotation-x={-Math.PI / 2} position={[PLANTS.length * SPACING * 0.5, -0.04, 0]}>
-        <planeGeometry args={[PLANTS.length * SPACING + 40, 40]} />
-        <MeshReflectorMaterial
-          blur={[400, 80]}
-          resolution={1024}
-          mixBlur={1}
-          mixStrength={18}
-          roughness={0.9}
-          depthScale={1}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.4}
-          color="#0b0c0f"
-          metalness={0.6}
-          mirror={0}
-        />
-      </mesh>
-      <Camera focusIndex={focusIndex >= 0 ? focusIndex : null} />
+    // rotation 명시: 없으면 R3F가 원점을 바라보게 해서 중앙 카메라가 바닥만 본다
+    <SceneCanvas camera={{ position: [0, EYE, 0], rotation: [0, 0, 0], fov: FOV.ring, near: 0.1, far: 60 }}gl={{ toneMapping: THREE.AgXToneMapping }}>
+      <color attach="background" args={["#000000"]} />
+      <GlassEnvironment />
+      <Ring focused={!!id} />
+      <MirrorFloor size={60} />
+      <EffectComposer>
+        <Bloom mipmapBlur radius={0.4} luminanceThreshold={1} luminanceSmoothing={0.2} intensity={0.5} />
+        <ChromaticAberration offset={new THREE.Vector2(0.0008, 0.0006)} />
+      </EffectComposer>
     </SceneCanvas>
   );
 }

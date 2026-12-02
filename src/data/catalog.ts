@@ -28,6 +28,8 @@ export type Plant = {
   growth: string;
   color: string;
   form: PlantForm;
+  /** 3D 모델 public/models/plants/<model>.glb. 원본 이미지 assets/plants/ 와 1:1 (매칭은 후보) */
+  model: string;
   ingredients: Ingredient[];
 };
 
@@ -37,7 +39,7 @@ type Raw = Omit<Plant, "ingredients"> & {
 
 const raw: Raw[] = [
   {
-    id: "frost", code: "FB-01", nameEn: "Frost Bloom", nameKo: "얼음꽃", form: "crystal", color: "#9fd8ff",
+    id: "frost", code: "FB-01", nameEn: "Frost Bloom", nameKo: "얼음꽃", form: "crystal", color: "#9fd8ff", model: "ice",
     trait: "결정화 조직",
     growth: "차가운 수분을 끌어모아 꽃잎의 가장자리부터 결정으로 굳어 간다. 자랄수록 투명한 면이 늘어나며 빛을 날카롭게 나눈다.",
     ingredients: [
@@ -49,7 +51,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "fluid", code: "FB-02", nameEn: "Fluid Bloom", nameKo: "액체꽃", form: "fluid", color: "#5fb7c9",
+    id: "fluid", code: "FB-02", nameEn: "Fluid Bloom", nameKo: "액체꽃", form: "fluid", color: "#5fb7c9", model: "water",
     trait: "유동하는 조직",
     growth: "형태를 고정하지 않고 흐르며 자란다. 꽃잎은 표면장력으로만 모양을 유지하고, 닿는 빛에 따라 굴절이 끊임없이 바뀐다.",
     ingredients: [
@@ -61,7 +63,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "alloy", code: "FB-03", nameEn: "Alloy Bloom", nameKo: "금속꽃", form: "alloy", color: "#b9c2cc",
+    id: "alloy", code: "FB-03", nameEn: "Alloy Bloom", nameKo: "금속꽃", form: "alloy", color: "#c9c2b8", model: "metal",
     trait: "광물성 조직",
     growth: "토양의 광물을 흡수해 잎맥에 금속을 쌓는다. 성장한 개체는 무광의 꽃잎과 거울 같은 맥이 대비를 이룬다.",
     ingredients: [
@@ -73,7 +75,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "mist", code: "FB-04", nameEn: "Mist Bloom", nameKo: "안개꽃", form: "mist", color: "#d7dde3",
+    id: "mist", code: "FB-04", nameEn: "Mist Bloom", nameKo: "안개꽃", form: "mist", color: "#b8b4ff", model: "smoke",
     trait: "입자로 분해·결합",
     growth: "꽃의 경계가 입자로 흩어졌다가 다시 모인다. 습도에 따라 형태가 짙어지거나 거의 사라진다.",
     ingredients: [
@@ -85,7 +87,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "lumen", code: "FB-05", nameEn: "Lumen Bloom", nameKo: "발광꽃", form: "lumen", color: "#d8f5a2",
+    id: "lumen", code: "FB-05", nameEn: "Lumen Bloom", nameKo: "발광꽃", form: "lumen", color: "#a99bff", model: "electric",
     trait: "빛 흡수·방출",
     growth: "낮에는 빛을 흡수해 조직에 저장하고, 어두워지면 중심부터 천천히 빛을 내보낸다.",
     ingredients: [
@@ -97,7 +99,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "resin", code: "FB-06", nameEn: "Resin Bloom", nameKo: "수지꽃", form: "resin", color: "#d89b4a",
+    id: "resin", code: "FB-06", nameEn: "Resin Bloom", nameKo: "수지꽃", form: "resin", color: "#ff8a4a", model: "fire",
     trait: "점성 물질의 응축",
     growth: "상처 난 조직에서 흘러나온 수지가 굳으며 새로운 꽃잎이 된다. 오래된 개체일수록 색이 깊어진다.",
     ingredients: [
@@ -109,7 +111,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "veil", code: "FB-07", nameEn: "Veil Bloom", nameKo: "막질꽃", form: "veil", color: "#c6a8ff",
+    id: "veil", code: "FB-07", nameEn: "Veil Bloom", nameKo: "막질꽃", form: "veil", color: "#e6ecff", model: "clear",
     trait: "얇은 반투명 조직",
     growth: "수십 겹의 얇은 막이 겹쳐 꽃을 이룬다. 보는 각도에 따라 막 사이의 간섭색이 달라진다.",
     ingredients: [
@@ -121,7 +123,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "filament", code: "FB-08", nameEn: "Filament Bloom", nameKo: "섬유꽃", form: "filament", color: "#f1e7d4",
+    id: "filament", code: "FB-08", nameEn: "Filament Bloom", nameKo: "섬유꽃", form: "filament", color: "#e7b8ff", model: "silk",
     trait: "미세 섬유의 결합",
     growth: "수천 가닥의 미세 섬유가 서로 엮이며 자란다. 바람이 불면 섬유 끝이 풀렸다가 다시 감긴다.",
     ingredients: [
@@ -133,7 +135,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "porous", code: "FB-09", nameEn: "Porous Bloom", nameKo: "공극꽃", form: "porous", color: "#a39a8c",
+    id: "porous", code: "FB-09", nameEn: "Porous Bloom", nameKo: "공극꽃", form: "porous", color: "#ffb8e0", model: "gel",
     trait: "다공성 조직",
     growth: "조직 곳곳에 미세한 구멍을 열어 공기와 습기를 머금는다. 구멍의 크기는 개체가 자란 환경을 기록한다.",
     ingredients: [
@@ -145,7 +147,7 @@ const raw: Raw[] = [
     ],
   },
   {
-    id: "orbit", code: "FB-10", nameEn: "Orbit Bloom", nameKo: "부유꽃", form: "orbit", color: "#8fa3ff",
+    id: "orbit", code: "FB-10", nameEn: "Orbit Bloom", nameKo: "부유꽃", form: "orbit", color: "#e8e4ff", model: "glass",
     trait: "분리 조직의 부유",
     growth: "꽃잎이 줄기에서 떨어져 중심핵 주위를 떠돈다. 각 조직은 일정한 궤도를 유지하며 천천히 회전한다.",
     ingredients: [
