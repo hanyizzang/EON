@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -13,13 +14,12 @@ const TABS = [
 export function TopBar() {
   const pathname = usePathname();
   return (
-    <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between bg-gradient-to-b from-void via-void/70 to-transparent px-10">
-      <Link href="/" className="font-display text-[13px] tracking-[0.32em] text-light">
-        {/* 로고·브랜드명 미정 — 작업명 */}
-        BOTANICAL<span className="text-silver">/</span>LAB
+    <header className="fixed inset-x-0 top-0 z-50 flex h-16 items-center justify-between bg-gradient-to-b from-void via-void/70 to-transparent px-4 sm:px-10">
+      <Link href="/" className="flex h-full shrink-0 items-center">
+        <Image src="/eon-logo.svg" alt="EON" width={48} height={20} className="h-auto w-[36.8px] sm:w-12" />
       </Link>
       <nav aria-label="주요 메뉴">
-        <ul className="flex gap-10">
+        <ul className="flex gap-3 sm:gap-10">
           {TABS.map((t) => {
             const active = t.match(pathname);
             return (

@@ -8,7 +8,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/botanical/[id]">) {
   const plant = getPlant((await params).id);
-  return { title: plant ? `${plant.nameEn} — Botanical Scent Laboratory` : "Specimen" };
+  return { title: plant ? `${plant.nameEn} — EON` : "Specimen" };
 }
 
 export default async function SpecimenPage({ params }: PageProps<"/botanical/[id]">) {

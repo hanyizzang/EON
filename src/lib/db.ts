@@ -18,8 +18,18 @@ export type ArchiveRecord = {
   model3d?: Blob;
 };
 
-export const db = new Dexie("botanical-scent-archive") as Dexie & { records: EntityTable<ArchiveRecord, "id"> };
+type PendingRecord = { id: string; error?: string };
+
+export const db = new Dexie("botanical-scent-archive") as Dexie & {
+  records: EntityTable<ArchiveRecord, "id">;
+  pendingRecords: EntityTable<PendingRecord, "id">;
+};
 db.version(1).stores({ records: "id, createdAt" });
+db.version(2).stores({ records: "id, createdAt", pendingRecords: "id" });
+
+export async function trackArchiveGeneration(id: string) {
+  await db.pendingRecords.put({ id });
+}
 
 export const FILE_NAMES: Record<FileKey, string> = { image: "bottle.png", mood: "moodcut.png", model3d: "model.glb" };
 

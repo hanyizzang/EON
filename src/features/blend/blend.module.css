@@ -1,0 +1,225 @@
+.lab {
+  --lab-gutter: clamp(20px, 2.6vw, 48px);
+  --lab-rule: #34383d;
+  min-height: 100vh;
+  padding: 108px var(--lab-gutter) 132px;
+  background: radial-gradient(ellipse at 50% 0, #0b0d10, #08090b 640px);
+}
+
+.intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-block-end: 60px;
+}
+
+.introCopy {
+  max-width: 400px;
+  color: #c1c8cf;
+  text-align: right;
+  font-size: 14px;
+  line-height: 1.65;
+  word-break: keep-all;
+}
+
+.row {
+  --card-columns: 5;
+  --card-gap: 12px;
+  --specimen-label-inset: 9px;
+  --specimen-image-start: 24px;
+  --specimen-image-end: 12px;
+  display: grid;
+  grid-template-columns: minmax(200px, 1.42fr) repeat(var(--card-columns), minmax(0, 1fr));
+  gap: var(--card-gap);
+  min-height: 220px;
+  padding-block-start: 19px;
+}
+
+.row:first-child {
+  padding-block-start: 0;
+}
+
+.specimen {
+  position: relative;
+  min-height: 192px;
+  overflow: hidden;
+  padding: var(--specimen-label-inset) 6px;
+}
+
+.specimenInfo {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  text-shadow: 0 1px 7px #050608, 0 1px 14px #050608;
+}
+
+.specimenName {
+  margin-block: 1px 0;
+  font-size: clamp(19px, 1.59vw, 24px);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--color-light);
+}
+
+.specimenImage {
+  position: absolute;
+  inset: var(--specimen-image-start) 0 var(--specimen-image-end);
+  mix-blend-mode: screen;
+}
+
+.specimenImage img {
+  object-fit: cover;
+  object-position: center 18%;
+  mask-image: linear-gradient(180deg, transparent, #000 13%, #000 86%, transparent);
+}
+
+.cardList {
+  position: relative;
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(var(--card-columns), minmax(0, 1fr));
+  gap: var(--card-gap);
+  align-self: center;
+  /* Center against the image's box within the specimen. */
+  inset-block-start: calc((var(--specimen-image-start) - var(--specimen-image-end)) / 2);
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  min-height: 148px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 19px clamp(12px, 1.33vw, 24px) 14px;
+  border: 1px solid var(--lab-rule);
+  border-radius: 4px;
+  color: var(--color-light);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.card:hover {
+  background: #111419;
+  border-color: #626970;
+}
+
+.card[aria-pressed="true"] {
+  background: var(--color-carbon);
+  border-color: var(--plant-color);
+}
+
+.cardName {
+  display: block;
+  font: 400 clamp(15px, 1.22vw, 19px)/1.22 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.cardKoreanName {
+  display: block;
+  margin-block-start: 3px;
+  font-size: 13px;
+  color: #e2e6e9;
+  word-break: keep-all;
+}
+
+.cardDescription {
+  color: #c1c8cf;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  min-height: 84px;
+  padding-inline: var(--lab-gutter);
+}
+
+@media (min-width: 1280px) {
+  .row:first-child .card {
+    min-height: 162px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .row {
+    --card-columns: 3;
+    grid-template-columns: minmax(170px, 0.8fr) repeat(var(--card-columns), minmax(0, 1fr));
+    padding-block: 16px;
+  }
+
+  .card {
+    min-height: 126px;
+  }
+
+  .specimenImage img {
+    object-position: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .lab {
+    padding-block-start: 94px;
+  }
+
+  .intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+    margin-block-end: 28px;
+  }
+
+  .introCopy {
+    text-align: left;
+  }
+
+  .row {
+    --card-columns: 2;
+    --card-gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cardList {
+    grid-column: 1;
+    inset-block-start: auto;
+  }
+
+  .specimen {
+    min-height: 137px;
+    padding-inline-start: 1px;
+  }
+
+  .specimenImage {
+    inset: 0 0 0 26%;
+  }
+
+  .specimenImage img {
+    object-position: center 24%;
+    mask-image: linear-gradient(90deg, transparent, #000 27%), linear-gradient(180deg, transparent, #000 12%, #000 84%, transparent);
+    mask-composite: intersect;
+  }
+
+  .card {
+    min-height: 114px;
+    padding-block: 21px 7px;
+  }
+
+  .actions {
+    gap: 8px;
+    min-height: 72px;
+  }
+}
+
+.actionError {
+  position: absolute;
+  inset: auto var(--lab-gutter) 100% auto;
+  max-width: min(440px, calc(100% - 2 * var(--lab-gutter)));
+  padding: 8px 12px;
+  background: var(--color-void);
+  color: #ff9b8a;
+  font-size: 12px;
+}

@@ -1,70 +1,46 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { db, isQuotaError, type ArchiveRecord, type FileKey } from "@/lib/db";
+import { liveQuery } from "dexie";
+import { useEffect, useState } from "react";
+import { db, type ArchiveRecord } from "@/lib/db";
 import type { GenerationView } from "@/lib/generation";
 
-export type SaveState = { status: "idle" | "saving" | "saved" | "error"; message?: string };
+type LocalArchive = { id: string; record?: ArchiveRecord; pending?: boolean; error?: string };
 
-const KEYS: FileKey[] = ["image", "mood", "model3d"];
-
-/**
- * 서버 임시 파일이 만료되기 전에 준비된 자산을 즉시 IndexedDB로 복사한다.
- * 서버 작업이 만료되어도 로컬 기록으로 결과를 다시 볼 수 있다.
- */
+/** Reads saved files and queues a directly opened result if it has never been archived. */
 export function useLocalRecord(id: string, view: GenerationView | undefined) {
-  const [record, setRecord] = useState<ArchiveRecord | null | undefined>(undefined);
-  const [save, setSave] = useState<SaveState>({ status: "idle" });
-  const busy = useRef(false);
+  const [local, setLocal] = useState<LocalArchive>();
+  const [queueError, setQueueError] = useState<string>();
+  const ready = Boolean(view?.profile && view.urls.image);
 
   useEffect(() => {
-    db.records.get(id).then((r) => setRecord(r ?? null), () => setRecord(null));
+    const subscription = liveQuery(async () => {
+      const [record, pending] = await Promise.all([db.records.get(id), db.pendingRecords.get(id)]);
+      return { id, record, pending: Boolean(pending), error: pending?.error };
+    }).subscribe({
+      next: setLocal,
+      error: () => setLocal({ id, error: "로컬 아카이브를 읽지 못했습니다." }),
+    });
+    return () => subscription.unsubscribe();
   }, [id]);
 
-  const readyKeys = view ? KEYS.filter((k) => view.urls[k]).join(",") : "";
-
   useEffect(() => {
-    if (!view?.profile || record === undefined || busy.current) return;
-    const missing = KEYS.filter((k) => view.urls[k] && !record?.[k]);
-    if (record && missing.length === 0) return;
-    busy.current = true;
-    (async () => {
-      await navigator.storage?.persist?.().catch(() => {});
-      setSave({ status: "saving" });
-      const next: ArchiveRecord = record ? { ...record } : {
-        id,
-        code: view.code,
-        createdAt: view.createdAt,
-        savedAt: new Date().toISOString(),
-        ingredientIds: view.ingredientIds,
-        profile: view.profile!,
-      };
-      for (const k of missing) {
-        const res = await fetch(view.urls[k]!);
-        if (!res.ok) throw new Error(`파일을 내려받지 못했습니다 (${res.status})`);
-        next[k] = await res.blob();
-      }
-      next.savedAt = new Date().toISOString();
-      await db.records.put(next);
-      setRecord({ ...next });
-      setSave({ status: "saved" });
-    })()
-      .catch((e) =>
-        setSave({
-          status: "error",
-          message: isQuotaError(e)
-            ? "브라우저 저장 공간이 부족해 로컬 기록에 저장하지 못했습니다. 다운로드로 보관하거나 아카이브의 오래된 기록을 정리해 주세요."
-            : `로컬 저장 실패: ${e instanceof Error ? e.message : e}`,
-        }),
-      )
-      .finally(() => {
-        busy.current = false;
-      });
-    // readyKeys가 바뀔 때(새 자산 준비)만 다시 저장 — 서명 URL 갱신으로는 재실행하지 않는다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readyKeys, !!view?.profile, record === undefined]);
+    if (!ready) return;
+    let active = true;
+    void db.transaction("rw", db.records, db.pendingRecords, async () => {
+      const [record, pending] = await Promise.all([db.records.get(id), db.pendingRecords.get(id)]);
+      if (!record && !pending) await db.pendingRecords.add({ id });
+    }).catch(() => {
+      if (active) setQueueError(id);
+    });
+    return () => { active = false; };
+  }, [id, ready]);
 
-  return { record, save };
+  const current = local?.id === id ? local : undefined;
+  const error = current?.error ?? (queueError === id ? "로컬 아카이브에 저장할 수 없습니다." : undefined);
+  const status = current?.record?.image ? "saved" : current?.pending ? "saving" : "idle";
+  const save = error ? { status: "error" as const, message: error } : { status };
+  return { record: current ? current.record ?? null : undefined, save };
 }
 
 export function useObjectUrl(blob: Blob | undefined) {

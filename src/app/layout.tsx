@@ -7,10 +7,9 @@ import "./globals.css";
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
 
-// 브랜드명·카피는 후보. 확정 전까지 작업명을 사용한다.
 export const metadata: Metadata = {
-  title: "Botanical Scent Laboratory",
-  description: "Shape Your Scent — 미래 식물 연구소의 생성형 향수",
+  title: "EON",
+  description: "존재하지 않는 자연에서, 새로운 향의 가능성이 피어납니다.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

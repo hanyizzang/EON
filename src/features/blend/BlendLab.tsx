@@ -1,10 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
-import { IngredientObject } from "@/components/ui/IngredientObject";
+import { type CSSProperties, useState, useSyncExternalStore } from "react";
 import { INGREDIENTS, PLANTS, type Ingredient } from "@/data/catalog";
+import { trackArchiveGeneration } from "@/lib/db";
+import { playfairDisplay } from "@/lib/fonts";
 import { useSelection } from "@/stores";
+import styles from "./blend.module.css";
+import { blendEssenceCopy, blendPlantCopy } from "./blendLibraryCopy";
 
 const useHydrated = () =>
   useSyncExternalStore(
@@ -14,31 +18,21 @@ const useHydrated = () =>
   );
 
 function Cell({ ing, selected, color, onToggle }: { ing: Ingredient; selected: boolean; color: string; onToggle: () => void }) {
+  const copy = blendEssenceCopy[ing.id];
+
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onToggle}
-      className={`group relative flex h-full flex-col items-start gap-3 border p-4 text-left transition-colors duration-300 ${
-        selected ? "bg-carbon" : "hairline bg-transparent hover:bg-carbon/60"
-      }`}
-      style={selected ? { borderColor: color } : undefined}
+      className={styles.card}
+      style={{ "--plant-color": color } as CSSProperties}
     >
-      <span
-        aria-hidden
-        className={`absolute right-3 top-3 flex h-4 w-4 items-center justify-center border text-[10px] transition ${
-          selected ? "text-void" : "hairline text-transparent"
-        }`}
-        style={selected ? { background: color, borderColor: color } : undefined}
-      >
-        ✓
-      </span>
-      <IngredientObject ingredient={ing} size={52} />
       <span>
-        <span className="font-display block text-[15px] leading-tight text-light">{ing.nameEn}</span>
-        <span className="block text-xs text-silver">{ing.nameKo}</span>
+        <span className={styles.cardName}>{copy?.nameEn ?? ing.nameEn}</span>
+        <span className={styles.cardKoreanName}>{copy?.note ?? ing.nameKo}</span>
       </span>
-      <span className="line-clamp-2 text-[11.5px] leading-snug text-light/60">{ing.description}</span>
+      <span className={styles.cardDescription}>{copy?.description ?? ing.description}</span>
     </button>
   );
 }
@@ -64,6 +58,10 @@ export function BlendLab() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? `요청 실패 (${res.status})`);
+      if (typeof body.id !== "string") throw new Error("조향 요청 결과를 확인하지 못했습니다.");
+      await trackArchiveGeneration(body.id).catch(() => {
+        // Let synthesis continue. The result page can retry local registration.
+      });
       router.push(`/synthesis/${body.id}`);
     } catch (e) {
       setStatus({ busy: false, error: e instanceof Error ? e.message : "요청에 실패했습니다." });
@@ -71,44 +69,62 @@ export function BlendLab() {
   }
 
   return (
-    <main className="min-h-screen px-10 pb-40 pt-28">
-      <header className="mb-12 flex items-end justify-between">
+    <main className={styles.lab}>
+      <header className={styles.intro}>
         <div>
           <p className="label">Blend Lab · 50 Ingredients</p>
-          <h1 className="font-display mt-3 text-4xl font-light tracking-tight">Compose Your Blend</h1>
+          <h1 className={`${playfairDisplay.className} mt-3 text-4xl font-normal tracking-tight`}>Compose Your Blend</h1>
         </div>
-        <p className="max-w-sm text-right text-sm leading-relaxed text-silver">
+        <p className={styles.introCopy}>
           원하는 향료를 눌러 선택하세요. 한 종부터 쉰 종까지 자유롭게 고를 수 있으며, AI가 선택 전체를 하나의 향과 형태로 해석합니다.
         </p>
       </header>
 
-      <div className="flex flex-col gap-px">
-        {PLANTS.map((p) => (
-          <section key={p.id} aria-labelledby={`row-${p.id}`} className="grid grid-cols-[180px_repeat(5,minmax(0,1fr))] gap-2 py-2">
-            <div className="flex flex-col justify-center pr-4">
-              <p className="label" style={{ color: p.color }}>
-                {p.code}
-              </p>
-              <h2 id={`row-${p.id}`} className="font-display mt-1 text-base text-light">
-                {p.nameEn}
-              </h2>
-              <p className="text-xs text-silver">{p.nameKo}</p>
-            </div>
-            {p.ingredients.map((ing) => (
-              <Cell key={ing.id} ing={ing} color={p.color} selected={selected.includes(ing.id)} onToggle={() => toggle(ing.id)} />
-            ))}
-          </section>
-        ))}
+      <div>
+        {PLANTS.map((plant) => {
+          const copy = blendPlantCopy[plant.id] ?? plant;
+
+          return (
+            <section key={plant.id} aria-labelledby={`row-${plant.id}`} className={styles.row}>
+              <div className={styles.specimen}>
+                <div className={styles.specimenImage}>
+                  <Image
+                    src={`/blend-plants/${plant.form}.webp`}
+                    alt=""
+                    fill
+                    unoptimized
+                  />
+                </div>
+                <div className={styles.specimenInfo}>
+                  <p className="label" style={{ color: plant.color }}>{copy.code}</p>
+                  <h2 id={`row-${plant.id}`} className={`${styles.specimenName} ${playfairDisplay.className}`}>{copy.nameEn}</h2>
+                  <p className="text-sm text-light">{copy.nameKo}</p>
+                </div>
+              </div>
+              <div className={styles.cardList}>
+                {plant.ingredients.map((ingredient) => (
+                  <Cell
+                    key={ingredient.id}
+                    ing={ingredient}
+                    color={plant.color}
+                    selected={selected.includes(ingredient.id)}
+                    onToggle={() => toggle(ingredient.id)}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-alloy/60 bg-void/85 backdrop-blur-md">
-        <div className="flex h-20 items-center justify-between px-10">
-          <p className="font-mono text-sm tabular-nums text-light" aria-live="polite">
+        <div className={`${styles.actions} flex items-center justify-between`}>
+          <p className="shrink-0 font-mono text-xs tabular-nums text-light sm:text-sm" aria-live="polite">
             {String(count).padStart(2, "0")} <span className="text-silver">/ {INGREDIENTS.length} SELECTED</span>
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-3 sm:gap-6">
             {status.error && (
-              <p role="alert" className="max-w-md text-right text-xs text-[#ff9b8a]">
+              <p role="alert" className={styles.actionError}>
                 {status.error}
               </p>
             )}
@@ -124,7 +140,7 @@ export function BlendLab() {
               type="button"
               onClick={synthesize}
               disabled={count === 0 || status.busy}
-              className="h-11 border border-light px-8 font-mono text-[12px] tracking-[0.24em] text-light transition hover:bg-light hover:text-void disabled:border-alloy disabled:text-alloy disabled:hover:bg-transparent"
+              className="h-11 border border-light px-3 font-mono text-[11px] sm:px-8 sm:text-[12px] tracking-[0.24em] text-light transition hover:bg-light hover:text-void disabled:border-alloy disabled:text-alloy disabled:hover:bg-transparent"
             >
               {status.busy ? "REQUESTING…" : "SYNTHESIZE"}
             </button>
