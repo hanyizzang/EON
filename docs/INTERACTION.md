@@ -9,10 +9,10 @@
 | 식물 연구소 | 카메라 좌우 이동, 호버 강조, 클릭 후 카메라 접근 | R3F, Drei CameraControls, raycasting, GSAP |
 | 식물 상세 | 회전·확대, 필요 시 생장·추출을 표현하는 짧은 관찰 모션 | OrbitControls, Blender, PBR/GLSL |
 | 조향 | 클릭 선택/해제, 체크·테두리 변화만 | React, Zustand, CSS |
-| 융합 | 향료 물질 수집→반응→융합→발현 | GLSL, R3F, InstancedMesh, GSAP |
+| 융합 | 제외(2026-12-03) | — |
 | 결과 | 3D 향수 회전·확대·초기화 | Drei OrbitControls, useGLTF |
 
-## 융합 시퀀스
+## 융합 시퀀스 (제외됨, 2026-12-03)
 1. COLLECTION: 선택 향료의 경량 오브제 및 입자가 중앙으로 모임.
 2. REACTION: 질감과 움직임이 서로 반응. 선택 향료의 시각적 특성 반영.
 3. FUSION: 하나의 추상 물질로 융합. 실제 작업이 끝나지 않으면 자연스러운 반복 상태 유지.

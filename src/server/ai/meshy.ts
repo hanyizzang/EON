@@ -14,7 +14,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-/** 원본 이미지를 data URI로 전달(비공개 R2 URL을 외부에 노출하지 않음). */
+/** 원본 이미지를 data URI로 전달한다. */
 export async function createModelTask(png: Uint8Array): Promise<string> {
   const { result } = await call<{ result: string }>(BASE, {
     method: "POST",
@@ -38,7 +38,7 @@ export type MeshyTask = {
 
 export const getModelTask = (id: string) => call<MeshyTask>(`${BASE}/${id}`);
 
-/** Meshy 자산 URL은 만료되므로 성공 즉시 내려받아 R2로 옮긴다. */
+/** Meshy 자산 URL은 만료되므로 완료 시 서버가 받아 검증 후 브라우저로 넘긴다. */
 export async function downloadGlb(url: string): Promise<Uint8Array> {
   const res = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new Error(`GLB 다운로드 실패 ${res.status}`);

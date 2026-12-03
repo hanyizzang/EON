@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
 import { INGREDIENTS, PLANTS, type Ingredient } from "@/data/catalog";
-import { trackArchiveGeneration } from "@/lib/db";
+import { openRecord } from "@/lib/db";
 import { playfairDisplay } from "@/lib/fonts";
 import { useSelection } from "@/stores";
 import styles from "./blend.module.css";
@@ -51,20 +51,10 @@ export function BlendLab() {
     if (count === 0 || status.busy) return;
     setStatus({ busy: true });
     try {
-      const res = await fetch("/api/generations", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ingredientIds: selected }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error ?? `요청 실패 (${res.status})`);
-      if (typeof body.id !== "string") throw new Error("조향 요청 결과를 확인하지 못했습니다.");
-      await trackArchiveGeneration(body.id).catch(() => {
-        // Let synthesis continue. The result page can retry local registration.
-      });
-      router.push(`/synthesis/${body.id}`);
-    } catch (e) {
-      setStatus({ busy: false, error: e instanceof Error ? e.message : "요청에 실패했습니다." });
+      // 같은 조합의 기록이 있으면 그 결과로, 없으면 새 기록을 만들어 결과 페이지에서 생성한다.
+      router.push(`/result/${await openRecord(selected)}`);
+    } catch {
+      setStatus({ busy: false, error: "브라우저 저장소를 열지 못했습니다. 저장 공간이나 시크릿 모드 설정을 확인해 주세요." });
     }
   }
 

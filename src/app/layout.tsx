@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
-import { Providers } from "@/components/layout/Providers";
 import { TopBar } from "@/components/layout/TopBar";
 import "./globals.css";
 
@@ -22,10 +21,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full">
-        <Providers>
           <TopBar />
           {children}
-        </Providers>
       </body>
     </html>
   );

@@ -25,13 +25,15 @@ const materialByPlant: Partial<Record<string, Material>> = {
   frost: "frost",
 };
 
+type DoneRecord = ArchiveRecord & { profile: NonNullable<ArchiveRecord["profile"]> };
+
 type Scent = {
   code: string;
   name: string;
   createdAt: string;
   essences: string[];
   material: Material;
-  record?: ArchiveRecord;
+  record?: DoneRecord;
 };
 
 const previewScents = [
@@ -47,7 +49,7 @@ const archiveNotice = "기록은 로그인 없이 이 브라우저에만 저장�
 const downloads: [FileKey, string][] = [["image", "Image"], ["model3d", "GLB"], ["mood", "Mood"]];
 const dateFormat = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "Asia/Seoul" });
 
-function toScent(record: ArchiveRecord): Scent {
+function toScent(record: DoneRecord): Scent {
   const essences: string[] = [];
   let material: Material | undefined;
   for (const id of record.ingredientIds) {
@@ -65,7 +67,7 @@ function toScent(record: ArchiveRecord): Scent {
   };
 }
 
-function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: ArchiveRecord) => void }) {
+function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: DoneRecord) => void }) {
   const { record, material } = scent;
   const photo = useObjectUrl(record?.image);
   const date = new Date(scent.createdAt);
@@ -123,25 +125,24 @@ function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: Arc
 }
 
 export function ArchiveView({ preview = false }: { preview?: boolean }) {
-  const [records, setRecords] = useState<ArchiveRecord[] | null>(null);
+  const [records, setRecords] = useState<DoneRecord[] | null>(null);
   const [error, setError] = useState<string>();
 
   useEffect(() => {
     if (preview) return;
-    const subscription = liveQuery(() => db.records.orderBy("createdAt").reverse().toArray()).subscribe({
+    // 프로파일과 이미지가 나온 기록만 아카이브에 보인다. 진행 중·실패 기록은 RESULT에서 이어간다.
+    const subscription = liveQuery(async () =>
+      (await db.records.orderBy("createdAt").reverse().toArray()).filter((r): r is DoneRecord => Boolean(r.profile && r.image))).subscribe({
       next: setRecords,
       error: () => setError("저장된 기록을 불러오지 못했습니다."),
     });
     return () => subscription.unsubscribe();
   }, [preview]);
 
-  async function remove(record: ArchiveRecord) {
+  async function remove(record: DoneRecord) {
     if (!confirm(`“${record.profile.name}” 기록을 이 브라우저에서 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) return;
     try {
-      await db.transaction("rw", db.records, db.pendingRecords, async () => {
-        await db.pendingRecords.delete(record.id);
-        await db.records.delete(record.id);
-      });
+      await db.records.delete(record.id);
       setError(undefined);
     } catch {
       setError("기록을 삭제하지 못했습니다. 다시 시도해 주세요.");

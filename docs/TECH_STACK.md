@@ -9,19 +9,17 @@
 | 3D | Three.js, @react-three/fiber, @react-three/drei | WebGL, 모델, 조명, 카메라, 조작 |
 | 모션 | GSAP, ScrollTrigger, Lenis | 타임라인, 스크롤 연동, 스무스 스크롤 |
 | GPU | GLSL, @react-three/postprocessing | 융합 셰이더, 절제된 후처리 |
-| 상태 | Zustand, TanStack Query | 클라이언트 선택·씬 상태 / 서버 작업 조회 |
-| 입력 검증 | Zod | 요청, AI 구조화 응답, 데이터 검증 |
+| 상태 | Zustand | 클라이언트 선택·씬 상태 |
+| 응답 구조화 | Zod | AI 구조화 응답 스키마 |
 | 에셋 제작 | Blender | 식물, 향료, 공간 모델·렌더 |
 | AI | OpenAI API, GPT Image API, Meshy API | 향 프로파일·이미지·Image-to-3D |
-| 비동기 워크플로 | Inngest | 다단계 생성, 재시도 및 병렬 처리 |
-| 임시 작업 상태 | Upstash Redis | 생성 상태, 익명 세션 및 중복 요청 제어 |
-| 요청 제한 | Upstash Ratelimit | IP/세션 및 비용 제한 |
-| 파일 | Cloudflare R2 | 정적 에셋 및 생성 결과 임시 보관 |
-| 로컬 기록 | IndexedDB, Dexie.js | 메타데이터 및 Blob 저장 |
+| 로컬 기록 | IndexedDB, Dexie.js | 생성 진행 상태, 메타데이터 및 Blob 저장 |
 | 배포 | Vercel | Next.js 배포 |
 | CI/CD | GitHub Actions, Vercel | lint, typecheck, 테스트, 빌드, 배포 |
 | 테스트 | Vitest, Playwright | 단위·통합·E2E |
 | 개발 도구 | Claude Code, Codex | 계획·구현, 구현 후 코드 리뷰 |
+
+2026-12-03 결정: 생성은 브라우저가 단계별 API를 순서대로 호출하는 방식으로 단순화했다. Inngest, Upstash Redis/Ratelimit, Cloudflare R2, 익명 세션은 제외한다. 요청 횟수 제한은 공개 배포 전에 다시 검토한다.
 
 별도 Spring Boot/Python 서버, PostgreSQL/Supabase, Kafka, Kubernetes, Unity/Unreal, Framer Motion, WebGPU 전용 구현은 제외한다. 초기에 제안했던 Supabase는 최종 로컬 저장 중심 아키텍처에 의해 대체되었다. Node.js 서버 런타임에서 외부 API 및 비밀키를 관리한다.
 
@@ -30,22 +28,17 @@
 flowchart TD
   B[Browser: Next.js React R3F] --> A[Next.js Route Handlers]
   B --> D[IndexedDB / Dexie]
-  A --> R[Upstash Redis / Ratelimit]
-  A --> W[Inngest workflow]
-  W --> O[OpenAI text]
-  W --> I[GPT Image]
-  W --> M[Meshy Image-to-3D]
-  W --> R
-  W --> S[Cloudflare R2]
-  B -->|authorized download| S
+  A --> O[OpenAI text]
+  A --> I[GPT Image]
+  A --> M[Meshy Image-to-3D]
 ```
-정적 식물·향료 카탈로그는 JSON/TypeScript 데이터로 관리하고 서버도 동일한 정본을 사용한다. 작업 상태는 서버 임시 저장, 개인 아카이브는 클라이언트 전용. 장시간 HTTP 연결 대신 비동기 작업 ID 및 상태 조회 사용. 외부 API 키는 절대 브라우저에 전달하지 않는다.
+정적 식물·향료 카탈로그는 JSON/TypeScript 데이터로 관리하고 서버도 동일한 정본을 사용한다. 서버는 상태를 저장하지 않는다. 생성 진행 상태와 결과는 모두 브라우저 IndexedDB에 둔다. 각 API 호출은 단계 하나만 처리하고, 3D는 Meshy 작업 ID로 상태를 조회한다. 외부 API 키는 절대 브라우저에 전달하지 않는다.
 
 ## 폴더 구조 제안
 ```text
 public/{models,images,textures,environments,videos}/
-src/app/{page.tsx,botanical,blend,synthesis,result,archive,api}/
-src/features/{home,botanical,blend,synthesis,result,archive}/
+src/app/{page.tsx,botanical,blend,result,archive,api}/
+src/features/{home,botanical,blend,result,archive}/
 src/components/{ui,layout,three}/
 src/shaders/{fusion,particles,dissolve,fluid}/
 src/server/{ai,workflows,storage,security}/

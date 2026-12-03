@@ -4,10 +4,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { getIngredient, getPlant } from "@/data/catalog";
-import { ApiError, requestRetry, useGeneration } from "@/features/generation/useGeneration";
+import { blendEssenceCopy, blendPlantCopy } from "@/features/blend/blendLibraryCopy";
 import { FILE_NAMES, downloadBlob, type FileKey } from "@/lib/db";
-import type { AssetState } from "@/lib/generation";
-import { useLocalRecord, useObjectUrl } from "./useLocalRecord";
+import type { Step, StepStatus } from "@/lib/generation";
+import { retryStep, stepStatus, useGenerationRunner, useObjectUrl, useRecord } from "./useLocalRecord";
+
+type AssetState = { status: StepStatus; error?: string };
 
 const ModelViewer = dynamic(() => import("./ModelViewer").then((m) => m.ModelViewer), { ssr: false });
 
@@ -18,7 +20,7 @@ function Pending({ state, label, onRetry }: { state?: AssetState; label: string;
       {!failed && <span className="h-8 w-8 animate-spin rounded-full border border-alloy border-t-light" aria-hidden />}
       <p className="label">{failed ? `${label} FAILED` : `${label} IN PROGRESS`}</p>
       <p className="max-w-xs text-xs text-silver">
-        {failed ? state?.error : state ? "생성이 끝나면 자동으로 나타납니다." : "이 기록에는 해당 파일이 없습니다."}
+        {failed ? state?.error : state?.status === "pending" ? "앞 단계가 끝나면 시작됩니다." : "생성이 끝나면 자동으로 나타납니다."}
       </p>
       {failed && onRetry && (
         <button onClick={onRetry} className="mt-2 border border-light px-5 py-2 font-mono text-[10px] tracking-[0.2em] text-light hover:bg-light hover:text-void">
@@ -30,9 +32,8 @@ function Pending({ state, label, onRetry }: { state?: AssetState; label: string;
 }
 
 export function ResultView({ id }: { id: string }) {
-  const q = useGeneration(id);
-  const view = q.data;
-  const { record, save } = useLocalRecord(id, view);
+  const record = useRecord(id);
+  useGenerationRunner(record);
   const [tab, setTab] = useState<"image" | "model3d">("image");
 
   const local = {
@@ -40,41 +41,36 @@ export function ResultView({ id }: { id: string }) {
     mood: useObjectUrl(record?.mood),
     model3d: useObjectUrl(record?.model3d),
   };
-  const url = (k: FileKey) => local[k] ?? view?.urls[k];
-  const profile = view?.profile ?? record?.profile;
-  const code = view?.code ?? record?.code;
-  const ingredientIds = view?.ingredientIds ?? record?.ingredientIds ?? [];
-  const assets = view?.assets;
-  const serverGone = q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 503);
+  const url = (k: FileKey) => local[k];
+  const profile = record?.profile;
+  const code = record?.code;
+  const ingredientIds = record?.ingredientIds ?? [];
+  const asset = (s: Step): AssetState | undefined => record ? { status: stepStatus(record, s), error: record.errors?.[s] } : undefined;
+  const retry = (s: Step) => () => void retryStep(id, s);
 
-  async function retry() {
-    try {
-      await requestRetry(id);
-      await q.refetch();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "재시도에 실패했습니다.");
-    }
-  }
-
-  async function download(k: FileKey) {
-    const blob = record?.[k] ?? (view?.urls[k] ? await fetch(view.urls[k]!).then((r) => r.blob()) : undefined);
+  function download(k: FileKey) {
+    const blob = record?.[k];
     if (blob) downloadBlob(blob, `${code}-${FILE_NAMES[k]}`);
   }
 
   if (!profile) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-10 text-center">
-        <p className="label">Result</p>
-        {record === undefined || (q.isLoading && !serverGone) ? (
+        <p className="label">Result{code ? ` · ${code}` : ""}</p>
+        {record === undefined ? (
           <p className="text-silver">결과를 불러오는 중…</p>
-        ) : (
+        ) : record === null ? (
           <>
-            <p className="text-light">{q.error?.message ?? "결과를 찾을 수 없습니다."}</p>
-            <p className="max-w-md text-sm text-silver">서버의 임시 결과는 만료될 수 있습니다. 로컬 아카이브에 저장된 기록은 ARCHIVE에서 다시 볼 수 있습니다.</p>
-            <Link href="/archive" className="mt-4 font-mono text-[11px] tracking-[0.2em] text-light underline underline-offset-8">
-              ARCHIVE
+            <p className="text-light">결과를 찾을 수 없습니다.</p>
+            <p className="max-w-md text-sm text-silver">결과는 이 브라우저에만 저장됩니다. BLEND LAB에서 향료를 골라 새로 만들어 주세요.</p>
+            <Link href="/blend" className="mt-4 font-mono text-[11px] tracking-[0.2em] text-light underline underline-offset-8">
+              BLEND LAB
             </Link>
           </>
+        ) : (
+          <div className="h-80 w-80">
+            <Pending state={asset("profile")} label="SCENT PROFILE" onRetry={retry("profile")} />
+          </div>
         )}
       </main>
     );
@@ -84,7 +80,7 @@ export function ResultView({ id }: { id: string }) {
   for (const iid of ingredientIds) {
     const ing = getIngredient(iid);
     if (!ing) continue;
-    byPlant.set(ing.plantId, [...(byPlant.get(ing.plantId) ?? []), ing.nameEn]);
+    byPlant.set(ing.plantId, [...(byPlant.get(ing.plantId) ?? []), blendEssenceCopy[iid]?.nameEn ?? ing.nameEn]);
   }
 
   return (
@@ -102,7 +98,7 @@ export function ResultView({ id }: { id: string }) {
                 className={`font-mono text-[11px] tracking-[0.2em] ${tab === k ? "text-light" : "text-silver hover:text-light"}`}
               >
                 {k === "image" ? "ORIGINAL IMAGE" : "3D MODEL"}
-                {k === "model3d" && assets?.model3d.status === "running" && <span className="ml-2 animate-pulse">●</span>}
+                {k === "model3d" && asset("model3d")?.status === "running" && <span className="ml-2 animate-pulse">●</span>}
               </button>
             ))}
           </div>
@@ -112,9 +108,9 @@ export function ResultView({ id }: { id: string }) {
                 // eslint-disable-next-line @next/next/no-img-element -- 로컬 Blob/서명 URL
                 <img src={url("image")} alt={`${profile.name} 향수병`} className="h-full w-full object-contain" />
               ) : (
-                <Pending state={assets?.image} label="IMAGE" onRetry={retry} />
+                <Pending state={asset("image")} label="IMAGE" onRetry={retry("image")} />
               ))}
-            {tab === "model3d" && (url("model3d") ? <ModelViewer url={url("model3d")!} /> : <Pending state={assets?.model3d} label="3D MODEL" onRetry={retry} />)}
+            {tab === "model3d" && (url("model3d") ? <ModelViewer url={url("model3d")!} /> : <Pending state={asset("model3d")} label="3D MODEL" onRetry={retry("model3d")} />)}
           </div>
           {tab === "model3d" && (
             <p className="mt-3 text-[11px] leading-relaxed text-silver/80">
@@ -155,7 +151,7 @@ export function ResultView({ id }: { id: string }) {
                 return (
                   <li key={pid} className="flex gap-3">
                     <span className="w-28 shrink-0" style={{ color: plant.color }}>
-                      {plant.nameEn}
+                      {blendPlantCopy[pid]?.nameEn ?? plant.nameEn}
                     </span>
                     <span className="text-light/75">{names.join(", ")}</span>
                   </li>
@@ -177,12 +173,7 @@ export function ResultView({ id }: { id: string }) {
                 </button>
               ))}
             </div>
-            <p className="mt-4 text-[11px] text-silver" aria-live="polite">
-              {save.status === "saving" && "로컬 아카이브에 저장 중…"}
-              {save.status === "saved" && "이 브라우저의 아카이브에 저장되었습니다."}
-              {save.status === "error" && <span className="text-[#ff9b8a]">{save.message}</span>}
-              {save.status === "idle" && record && "이 브라우저의 아카이브에 저장된 기록입니다."}
-            </p>
+            <p className="mt-4 text-[11px] text-silver">이 결과는 이 브라우저의 아카이브에 저장됩니다. 같은 향료 조합을 다시 고르면 이 결과가 열립니다.</p>
             <p className="mt-2 text-[11px] leading-relaxed text-silver/70">
               예상 향 설명은 선택한 향료에 대한 디지털 해석이며 실제 향이나 제조를 보장하지 않습니다.
             </p>
@@ -203,7 +194,7 @@ export function ResultView({ id }: { id: string }) {
             // eslint-disable-next-line @next/next/no-img-element -- 로컬 Blob/서명 URL
             <img src={url("mood")} alt={`${profile.name} 무드컷`} className="h-full w-full object-cover" />
           ) : (
-            <Pending state={assets?.mood} label="MOOD CUT" onRetry={retry} />
+            <Pending state={asset("mood")} label="MOOD CUT" onRetry={retry("mood")} />
           )}
         </div>
       </section>

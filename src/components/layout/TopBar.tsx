@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const TABS = [
   { href: "/", label: "HOME", match: (p: string) => p === "/" },
   { href: "/botanical", label: "BOTANICAL", match: (p: string) => p.startsWith("/botanical") },
-  { href: "/blend", label: "BLEND LAB", match: (p: string) => p.startsWith("/blend") || p.startsWith("/synthesis") || p.startsWith("/result") },
+  { href: "/blend", label: "BLEND LAB", match: (p: string) => p.startsWith("/blend") || p.startsWith("/result") },
   { href: "/archive", label: "ARCHIVE", match: (p: string) => p.startsWith("/archive") },
 ];
 

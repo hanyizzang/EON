@@ -2,6 +2,7 @@ import "server-only";
 import OpenAI, { toFile } from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { getIngredient, getPlant } from "@/data/catalog";
+import { blendEssenceCopy, blendPlantCopy } from "@/features/blend/blendLibraryCopy";
 import { profileSchema, type Profile } from "@/lib/generation";
 import { MODELS, env } from "@/server/env";
 
@@ -13,19 +14,26 @@ const SYSTEM = `당신은 가상의 미래 식물 연구소의 조향 해석가�
 - 향료가 서로 상충해도 전체로서 조화로운 인상을 서술한다.
 - 실제 냄새, 조향 공식, 비율, 농도, 수치 점수를 만들지 않는다. 실제 조향을 검증했다고 주장하지 않는다.
 - 향수병은 공통 템플릿을 따르지 않는 유니크한 조형이되, 향수 제품임을 알아볼 수 있어야 한다.
+- 향수 이름(name)은 Velis, Nerune, Cael, Luneth, Aevor, Serin처럼 짧고 부드러운 영어풍 조어 한 단어로 짓는다.
 - bottlePrompt/moodPrompt는 영어로, 브랜드 로고나 글자를 넣지 않는다.`;
 
+/** 카탈로그에 있는 ID만 사용한다. 프롬프트에는 EON 향료 데이터(향료명·노트·설명)를 쓴다. */
 export async function analyzeBlend(ingredientIds: string[]): Promise<Profile> {
-  // 클라이언트가 보낸 설명은 신뢰하지 않고 정본 카탈로그에서 읽는다.
-  const lines = ingredientIds.map((id) => {
-    const ing = getIngredient(id)!;
+  const lines = ingredientIds.flatMap((id) => {
+    const ing = getIngredient(id);
+    if (!ing) return [];
     const plant = getPlant(ing.plantId)!;
-    return `- ${ing.nameEn} (${ing.nameKo}) / 출처: ${plant.nameEn} — ${plant.trait} / ${ing.keywords.join(", ")} / ${ing.description}`;
+    const copy = blendEssenceCopy[id];
+    const plantName = blendPlantCopy[plant.id]?.nameEn ?? plant.nameEn;
+    return copy
+      ? [`- ${copy.nameEn} (노트: ${copy.note}) / 출처 식물: ${plantName} / ${copy.description}`]
+      : [`- ${ing.nameEn} (${ing.nameKo}) / 출처 식물: ${plantName} / ${ing.description}`];
   });
+  if (!lines.length) throw new Error("선택한 향료를 찾을 수 없습니다.");
   const res = await openai().responses.parse({
     model: MODELS.text,
     instructions: SYSTEM,
-    input: `선택된 향료 ${ingredientIds.length}종:\n${lines.join("\n")}`,
+    input: `선택된 향료 ${lines.length}종:\n${lines.join("\n")}`,
     text: { format: zodTextFormat(profileSchema, "scent_profile") },
   });
   if (!res.output_parsed) throw new Error("향 프로파일 구조화 응답을 받지 못했습니다.");
