@@ -5,6 +5,7 @@ type PlantCopy = {
   nameEn: string;
   nameKo: string;
   trait: string;
+  traitEn: string;
   model: string;
   color: string;
   growth: string;
@@ -19,9 +20,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "CRYORA",
     nameKo: "크리오라",
     trait: "얼음 꽃",
+    traitEn: "Ice",
     model: "ice",
     color: "#B9DAED",
-    growth: "결정이 여러 방향으로 성장하며 반투명한 꽃잎을 형성하는 디지털 식물",
+    growth: "결정이 여러 방향으로 성장하며 반투명한 꽃잎을 형성하는 식물",
     ingredients: [
       ["Yuzen", "유젠", "유자", "Citrus", "유자 껍질의 상쾌한 과즙과 은은한 쌉싸름함. 맑고 활기찬 첫인상.", "초기 결정 가지"],
       ["Roselia", "로젤리아", "장미", "Floral", "이슬 맺힌 장미 꽃잎의 부드러운 향. 지나치게 진하지 않은 맑은 플로럴.", "꽃잎 표면의 응축층"],
@@ -34,9 +36,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "LIQUÉA",
     nameKo: "리퀘아",
     trait: "액체 꽃",
+    traitEn: "Liquid",
     model: "water",
     color: "#B9DAD9",
-    growth: "표면장력과 순환 흐름으로 꽃잎을 유지하는 디지털 액체 식물",
+    growth: "표면장력과 순환 흐름으로 꽃잎을 유지하는 액체 식물",
     ingredients: [
       ["Pearel", "페어렐", "배", "Fruity", "갓 자른 배의 맑은 과즙, 신선한 풋과일의 기운과 가벼운 단맛.", "빠른 외곽 유동층"],
       ["Lycheel", "리치엘", "리치", "Fruity", "리치의 투명한 과즙과 은은한 꽃기운. 밝고 화사한 열대 과일의 달콤함.", "꽃잎 끝 얇은 액체막"],
@@ -49,9 +52,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "MERCORA",
     nameKo: "메르코라",
     trait: "금속 꽃",
+    traitEn: "Metal",
     model: "metal",
     color: "#A7AAB9",
-    growth: "금속성 입자가 모여 유기적 금속 꽃잎을 만드는 디지털 식물",
+    growth: "금속성 입자가 모여 유기적 금속 꽃잎을 만드는 식물",
     ingredients: [
       ["Juniperis", "주니페리스", "주니퍼베리", "Green/Herbal", "솔잎과 허브를 연상시키는 서늘한 주니퍼베리 향. 단맛이 적고 드라이함.", "초기 금속 입자층"],
       ["Ozonea", "오조네아", "오존 공기감", "Aquatic/Airy", "비가 내리기 전의 차갑고 투명한 공기, 약한 미네랄 수분감. 미니멀한 인상.", "입자 간 미세 간극"],
@@ -64,9 +68,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "FLAMORA",
     nameKo: "플라모라",
     trait: "불꽃 꽃",
+    traitEn: "Fire",
     model: "fire",
     color: "#E8A47D",
-    growth: "에너지 흐름을 따라 위로 뻗는 발광 꽃잎으로 이루어진 디지털 식물",
+    growth: "에너지 흐름을 따라 위로 뻗는 발광 꽃잎으로 이루어진 식물",
     ingredients: [
       ["Mandaren", "만다렌", "만다린", "Citrus", "만다린 껍질의 달콤한 과즙과 밝은 시트러스. 활기차고 따스한 첫인상.", "꽃잎 끝 초기 발광부"],
       ["Gingran", "진그란", "생강", "Warm/Spicy", "갓 자른 생강의 산뜻한 알싸함. 시원함과 은은한 열감이 함께 느껴짐.", "열 전달 통로"],
@@ -79,9 +84,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "VAPORA",
     nameKo: "바포라",
     trait: "연기 꽃",
+    traitEn: "Smoke",
     model: "smoke",
     color: "#C9C9D8",
-    growth: "미세 입자가 확산과 응집을 반복하며 연기 형태의 꽃잎을 만드는 디지털 식물",
+    growth: "미세 입자가 확산과 응집을 반복하며 연기 형태의 꽃잎을 만드는 식물",
     ingredients: [
       ["Pomelen", "포멜렌", "포멜로", "Citrus", "포멜로의 맑고 쌉싸름한 껍질 향과 가벼운 과즙. 부드러운 청량감.", "초기 미세 입자층"],
       ["Nerolia", "네롤리아", "네롤리", "Floral", "오렌지꽃의 산뜻한 화이트 플로럴. 약한 그린함과 깨끗한 비누감.", "외곽 안개막"],
@@ -94,9 +100,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "VITREA",
     nameKo: "비트레아",
     trait: "유리 꽃",
+    traitEn: "Glass",
     model: "glass",
     color: "#CFDBE5",
-    growth: "얇고 단단한 유리질 꽃잎이 겹겹이 성장하는 디지털 식물",
+    growth: "얇고 단단한 유리질 꽃잎이 겹겹이 성장하는 식물",
     ingredients: [
       ["Grapefren", "그레이프렌", "자몽", "Citrus", "자몽 껍질의 쌉싸름함과 신선한 과즙. 날렵하고 생기 있는 청량함.", "얇은 초기 유리막"],
       ["Limen", "라이멘", "라임", "Citrus", "라임 껍질과 주스의 선명한 산미, 풋잎 같은 그린함. 가볍고 날카로운 청량감.", "굴절 강한 외곽면"],
@@ -109,9 +116,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "GELORA",
     nameKo: "젤로라",
     trait: "젤 꽃",
+    traitEn: "Gel",
     model: "gel",
     color: "#D8BBDD",
-    growth: "수분 함량에 따라 팽창하고 다시 수축하는 탄성 젤 꽃잎의 디지털 식물",
+    growth: "수분 함량에 따라 팽창하고 다시 수축하는 탄성 젤 꽃잎을 가진 식물",
     ingredients: [
       ["Berriel", "베리엘", "믹스 베리", "Fruity", "라즈베리·딸기 과즙 같은 새콤달콤함. 선명하고 즐거운 과일향.", "초기 팽창 젤"],
       ["Melonel", "멜로넬", "멜론", "Fruity", "잘 익은 멜론의 촉촉한 과육과 맑은 단맛. 산미가 적고 부드러움.", "수분 많은 외곽 젤막"],
@@ -124,9 +132,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "SILORA",
     nameKo: "실로라",
     trait: "실크 꽃",
+    traitEn: "Silk",
     model: "silk",
     color: "#DCD0CD",
-    growth: "가느다란 섬유가 연결되고 직조되어 얇은 꽃잎을 만드는 디지털 식물",
+    growth: "가느다란 섬유가 연결되고 직조되어 얇은 꽃잎을 만드는 식물",
     ingredients: [
       ["Basilis", "바실리스", "바질", "Green/Herbal", "막 문지른 바질 잎의 싱싱함과 살짝 달콤한 허브의 알싸함.", "섬유 끝 생장점"],
       ["Mateis", "마테이스", "마테", "Green/Herbal", "말린 마테 잎의 쌉싸름한 차향. 따뜻한 풀잎 같은 드라이함.", "성긴 외곽 섬유망"],
@@ -139,9 +148,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "LUCÉA",
     nameKo: "루세아",
     trait: "투명 꽃",
+    traitEn: "Clear",
     model: "clear",
     color: "#E6EEF0",
-    growth: "빛을 거의 방해하지 않는 초박막 조직으로 꽃잎이 형성되는 디지털 식물",
+    growth: "빛을 거의 방해하지 않는 초박막 조직으로 꽃잎이 형성되는 식물",
     ingredients: [
       ["Citren", "시트렌", "시트론", "Citrus", "시트론 껍질의 맑은 산미와 연한 쌉싸름함. 투명하고 깨끗한 인상.", "최초 초박막 조직"],
       ["Verbennis", "베르베니스", "레몬 버베나", "Green/Herbal", "레몬의 산뜻함과 잎사귀의 허브 향이 함께 느껴지는 청량한 그린.", "외곽 광투과 조직"],
@@ -154,9 +164,10 @@ const copy: Record<PlantForm, PlantCopy> = {
     nameEn: "VOLTÉA",
     nameKo: "볼테아",
     trait: "전기 꽃",
+    traitEn: "Electric",
     model: "electric",
     color: "#8F9DD8",
-    growth: "전류와 가상 방전 경로를 따라 가느다란 발광 꽃잎이 형성되는 디지털 식물",
+    growth: "전류와 가상 방전 경로를 따라 가느다란 발광 꽃잎이 형성되는 식물",
     ingredients: [
       ["Kumquaten", "쿰콰텐", "금귤", "Citrus", "금귤 껍질의 달콤한 시트러스에 가벼운 쌉싸름함. 발랄하고 선명함.", "초기 방전 가지"],
       ["Mintis", "민티스", "민트", "Green/Herbal", "막 딴 민트 잎의 선명한 청량감. 사탕 같은 단맛보다 푸른 허브가 중심.", "빠른 외곽 전도 경로"],

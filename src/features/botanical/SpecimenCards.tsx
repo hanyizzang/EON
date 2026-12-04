@@ -111,7 +111,7 @@ export function SpecimenCards({ plant, footer, layerRef }: {
           </g>
         ))}
       </svg>
-      <section ref={cards} aria-label="향료 및 가상 추출 부위" className={styles.cards} onPointerDown={(event) => event.stopPropagation()}>
+      <section ref={cards} aria-label="향료 및 추출 부위" className={styles.cards} onPointerDown={(event) => event.stopPropagation()}>
         {plant.ingredients.map((ingredient, index) => {
           const { side, vertical, inset } = annotations[index];
           const style = { "--card-y": `${vertical}%`, "--card-inset": `${inset}px` } as CSSProperties;
@@ -134,7 +134,7 @@ export function SpecimenCards({ plant, footer, layerRef }: {
               <p className={styles.korean}>{ingredient.nameKo}</p>
               <p className={styles.description}>{ingredient.description}</p>
               <p className={styles.notes}>{ingredient.keywords.join(" · ")}</p>
-              <p className={styles.extraction}><span>가상 추출 부위</span> {ingredient.extraction}</p>
+              <p className={styles.extraction}><span>추출 부위</span> {ingredient.extraction}</p>
             </article>
           );
         })}

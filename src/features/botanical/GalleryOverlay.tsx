@@ -29,7 +29,8 @@ export function GalleryOverlay() {
         <p className="label">Cultivation Hall</p>
         <h1 className={`${playfairDisplay.className} mt-3 text-4xl font-normal tracking-tight`}>Botanical Archive</h1>
         <p className="mt-3 max-w-[400px] text-[14px]/[1.65] text-[#c1c8cf] [word-break:keep-all]">
-          당신을 둘러싼 열 개의 표본. 좌우로 드래그해 둘러보고, 식물을 눌러 가까이 관찰하세요.
+          당신을 둘러싼 열 개의 표본.<br />
+          좌우로 드래그해 둘러보고, 식물을 눌러 가까이 관찰하세요.
         </p>
       </div>
 
