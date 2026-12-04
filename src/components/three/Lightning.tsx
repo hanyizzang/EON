@@ -1,7 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 
 const BOLTS = 7; // 동시에 튀는 번개 수
@@ -12,7 +12,7 @@ const WHITE = new THREE.Color(0.75, 0.82, 1).multiplyScalar(1.5);
 const VIOLET = new THREE.Color(0.45, 0.25, 1).multiplyScalar(1.3);
 
 /** 꽃 외곽에서 공기 중으로 지지직 튀는 가는 번개. 반투명하게 스르륵 켜졌다 꺼지고, 다른 자리에서 다시 생긴다. */
-export function Lightning({ body, center }: { body: THREE.Mesh; center: THREE.Vector3 }) {
+export function Lightning({ body, center, visibility }: { body: THREE.Mesh; center: THREE.Vector3; visibility?: RefObject<number> }) {
   const ref = useRef<THREE.LineSegments>(null);
   // 줄기별 [시작, 끝] 시각과 밝기 1일 때의 정점 색(매 프레임 깜빡임 세기를 곱해 씀)
   const life = useRef(new Float32Array(BOLTS * 2));
@@ -34,6 +34,7 @@ export function Lightning({ body, center }: { body: THREE.Mesh; center: THREE.Ve
   useFrame(({ clock }) => {
     const lines = ref.current;
     if (!lines || !origins.length) return;
+    (lines.material as THREE.LineBasicMaterial).opacity = 0.75 * (visibility?.current ?? 1);
     const t = clock.elapsedTime;
     const p = lines.geometry.attributes.position as THREE.BufferAttribute;
     const c = lines.geometry.attributes.color as THREE.BufferAttribute;

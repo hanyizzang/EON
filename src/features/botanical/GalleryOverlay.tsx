@@ -2,17 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { PLANTS } from "@/data/catalog";
+import { playfairDisplay } from "@/lib/fonts";
 import { useBotanical } from "@/stores";
+import { botanicalPlants } from "./botanicalCopy";
 
 export function GalleryOverlay() {
   const router = useRouter();
   const index = useBotanical((s) => s.index);
   const setIndex = useBotanical((s) => s.setIndex);
-  const hovered = useBotanical((s) => s.hovered);
-  const plant = PLANTS[index];
-  const shown = PLANTS.find((p) => p.id === hovered) ?? plant;
-  const go = (d: number) => setIndex((index + d + PLANTS.length) % PLANTS.length); // 원형: 끝에서 처음으로 이어짐
+  const plant = botanicalPlants[index];
+  const go = (d: number) => setIndex((index + d + botanicalPlants.length) % botanicalPlants.length); // 원형: 끝에서 처음으로 이어짐
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -26,21 +25,12 @@ export function GalleryOverlay() {
 
   return (
     <>
-      <div className="absolute left-10 top-28">
+      <div className="absolute inset-x-[clamp(20px,2.6vw,48px)] top-[108px] [@media(max-width:700px)]:top-[94px]">
         <p className="label">Cultivation Hall</p>
-        <h1 className="font-display mt-3 text-4xl font-light tracking-tight text-light">Botanical Archive</h1>
-        <p className="mt-3 max-w-xs text-sm leading-relaxed text-silver">
+        <h1 className={`${playfairDisplay.className} mt-3 text-4xl font-normal tracking-tight`}>Botanical Archive</h1>
+        <p className="mt-3 max-w-[400px] text-[14px]/[1.65] text-[#c1c8cf] [word-break:keep-all]">
           당신을 둘러싼 열 개의 표본. 좌우로 드래그해 둘러보고, 식물을 눌러 가까이 관찰하세요.
         </p>
-      </div>
-
-      {/* 현재/호버 식물명 */}
-      <div key={shown.id} className="absolute inset-x-0 bottom-28 text-center motion-safe:animate-[fadeIn_0.6s_ease]">
-        <p className="label" style={{ color: shown.color }}>
-          {shown.code} · {shown.trait}
-        </p>
-        <p className="font-display mt-2 text-3xl font-light tracking-tight text-light">{shown.nameEn}</p>
-        <p className="mt-1 text-sm text-silver">{shown.nameKo}</p>
       </div>
 
       <div className="absolute inset-x-10 bottom-10 flex items-end justify-between">
@@ -67,26 +57,8 @@ export function GalleryOverlay() {
           </button>
         </div>
 
-        <ol className="flex items-center gap-2" aria-label="표본 위치">
-          {PLANTS.map((p, i) => (
-            <li key={p.id}>
-              <button
-                onClick={() => setIndex(i)}
-                aria-label={`${p.nameEn} 위치로 이동`}
-                aria-current={i === index}
-                className="pointer-events-auto block py-3"
-              >
-                <span
-                  className="block h-px transition-all duration-500"
-                  style={{ width: i === index ? 40 : 14, background: i === index ? p.color : "#353b42" }}
-                />
-              </button>
-            </li>
-          ))}
-        </ol>
-
         <p className="label tabular-nums">
-          {String(index + 1).padStart(2, "0")} / {PLANTS.length}
+          {String(index + 1).padStart(2, "0")} / {botanicalPlants.length}
         </p>
       </div>
     </>

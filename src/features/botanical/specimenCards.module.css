@@ -1,0 +1,192 @@
+.annotations {
+  --card-gutter: clamp(17px, 3.8vw, 68px);
+  position: absolute;
+  inset: 0;
+}
+
+@keyframes showAnnotations {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drawConnection {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cards {
+    animation: showAnnotations 280ms cubic-bezier(0.16, 1, 0.3, 1) 115ms both;
+  }
+
+  .wires {
+    --draw-delay: 220ms;
+    --draw-duration: 680ms;
+  }
+
+  .wire path {
+    stroke-dasharray: 1 1;
+    animation: drawConnection var(--draw-duration) cubic-bezier(0.35, 0, 0.25, 1) var(--draw-delay) both;
+  }
+
+  .wire > .port {
+    animation: showAnnotations 150ms ease-out var(--draw-delay) both;
+  }
+
+  .extractionMarker {
+    animation: showAnnotations 145ms ease-out calc(var(--draw-delay) + var(--draw-duration) - 35ms) both;
+  }
+}
+
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wire {
+  color: var(--specimen-accent);
+  opacity: 0.62;
+  transition: opacity 180ms ease;
+}
+
+.wire path,
+.marker {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.port {
+  fill: currentColor;
+}
+
+.marker {
+  fill: rgb(8 8 12 / 78%);
+  opacity: 0.9;
+}
+
+.wires[data-emphasis="true"] .wire {
+  opacity: 0.24;
+}
+
+.wires .wire[data-highlight="true"] {
+  color: color-mix(in srgb, var(--specimen-accent), white 28%);
+  opacity: 1;
+}
+
+.wire[data-highlight="true"] .marker {
+  fill: color-mix(in srgb, currentColor 26%, #101015);
+}
+
+.cards {
+  position: absolute;
+  inset: clamp(136px, 16vh, 172px) 0 clamp(116px, 14vh, 138px);
+}
+
+.card {
+  position: absolute;
+  top: var(--card-y);
+  width: clamp(206px, 20.8vw, 326px);
+  transform: translateY(-50%);
+  padding: 13px clamp(12px, 1.3vw, 20px);
+  border: 1px solid color-mix(in srgb, var(--specimen-accent) 36%, #15141a);
+  border-radius: 12px;
+  background: rgb(8 8 12 / 93%);
+  color: var(--color-light);
+  pointer-events: auto;
+  word-break: keep-all;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.card[data-side="left"] {
+  left: calc(var(--card-gutter) + var(--card-inset));
+}
+
+.card[data-side="right"] {
+  right: calc(var(--card-gutter) + var(--card-inset));
+}
+
+.card[data-highlight="true"] {
+  border-color: color-mix(in srgb, var(--specimen-accent) 84%, #25212b);
+  background: #111017;
+}
+
+.code {
+  color: var(--specimen-accent);
+  font: 400 10px/1.2 var(--font-mono);
+  letter-spacing: 0.07em;
+}
+
+.card h2 {
+  margin-block: 4px 2px;
+  font-family: var(--font-display);
+  font-size: clamp(17px, 1.6vw, 24px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.korean,
+.description,
+.notes,
+.extraction {
+  font-size: clamp(11px, 0.94vw, 13px);
+  line-height: 1.45;
+}
+
+.korean,
+.notes {
+  color: #c8c4d0;
+}
+
+.description {
+  margin-block: 7px 5px;
+  padding-block-start: 7px;
+  border-block-start: 1px solid #34313d;
+}
+
+.extraction {
+  margin-block-start: 5px;
+  color: var(--specimen-accent);
+}
+
+.extraction span {
+  margin-inline-end: 4px;
+  color: #c8c4d0;
+}
+
+@media (max-width: 760px), (max-height: 650px) {
+  .cards {
+    inset: auto 0 var(--card-dock-bottom, 150px);
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    overflow-x: auto;
+    padding: 4px 16px 5px;
+    pointer-events: auto;
+    touch-action: pan-x;
+    scrollbar-width: thin;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+  }
+
+  .card {
+    position: static;
+    flex: 0 0 clamp(190px, 40vw, 232px);
+    max-width: 100%;
+    transform: none;
+    scroll-snap-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .wire {
+    transition: none;
+  }
+}
