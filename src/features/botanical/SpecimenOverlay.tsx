@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { playfairDisplay } from "@/lib/fonts";
 import { useBotanical } from "@/stores";
 import { botanicalPlants, getBotanicalPlant } from "./botanicalCopy";
 import { SpecimenCards } from "./SpecimenCards";
@@ -52,11 +53,11 @@ export function SpecimenOverlay({ id }: { id: string }) {
 
   return (
     <div className="absolute inset-0">
-      <header className="absolute inset-x-0 top-24 text-center">
+      <header className="absolute inset-x-0 top-16 text-center">
         <p className="label">
-          Specimen {plant.code} · {plant.trait}
+          {plant.code} · {plant.traitEn}
         </p>
-        <h1 className="font-display mt-3 text-5xl font-light tracking-tight text-light">{plant.nameEn}</h1>
+        <h1 className={`${playfairDisplay.className} mt-3 text-5xl font-normal tracking-tight text-light`}>{plant.nameEn}</h1>
         <p className="mt-1 text-sm text-silver">{plant.nameKo}</p>
       </header>
 
