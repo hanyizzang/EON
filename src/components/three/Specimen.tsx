@@ -2,7 +2,7 @@
 
 import { Environment, Lightformer, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Lightning } from "./Lightning";
 import { applyShader, uFlowers, uTime } from "./materialShaders";
@@ -26,8 +26,20 @@ const GLASS: Look = {
 const SOLID = { transmission: 0, dispersion: 0, metalness: 0 };
 export const LOOKS: Record<string, Look> = {
   glass: GLASS,
-  // 반투명 소재는 투과(transmission) 대신 알파로 비친다 → 유리 굴절감이 사라짐
-  clear: { ...SOLID, roughness: 0.2, specularIntensity: 0.35, transparent: true, depthWrite: false, side: THREE.DoubleSide, core: "#ffffff", coreIntensity: 2 , light: 0.105, lightOffset: [-0.22, -0.1, -0.15] },
+  clear: {
+    ...SOLID,
+    color: "#f2f5ff",
+    roughness: 0.19,
+    ior: 1.42,
+    specularIntensity: 0.72,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    core: "#f5eeff",
+    coreIntensity: 2,
+    light: 0.19,
+    lightOffset: [-0.12, -0.08, -0.05],
+  },
   water: { ...GLASS, color: "#dcf7fb", attenuationColor: "#94e0ec", attenuationDistance: 2, thickness: 0.6, dispersion: 1, specularIntensity: 0.7, core: "#c8fbff" },
   ice: { ...GLASS, color: "#d8e9ff", attenuationColor: "#8fb6ff", attenuationDistance: 1.8, thickness: 0.8, dispersion: 1.5, flatShading: true, core: "#e6f2ff", lightOffset: [0, 0, -0.15] },
   metal: { ...SOLID, metalness: 1, roughness: 0.2, color: "#a39b88", core: "#ffe8c0", coreIntensity: 2 }, // 원본: 은색에 옅은 샴페인빛
@@ -38,8 +50,42 @@ export const LOOKS: Record<string, Look> = {
   smoke: { ...SOLID, roughness: 1, specularIntensity: 0.3, color: "#cfc8ff", transparent: true, depthWrite: false, side: THREE.DoubleSide, core: "#f0ecff", coreIntensity: 2 , light: 0.28, lightOffset: [0, 0, -0.15] },
 };
 
+const materialFades = new WeakMap<THREE.Material, {
+  uniform: { value: number };
+  compile: THREE.Material["onBeforeCompile"];
+}>();
+
+function applyVisibilityFade(material: THREE.Material) {
+  const previous = materialFades.get(material);
+  if (previous?.compile === material.onBeforeCompile) return previous.uniform;
+
+  const uniform = previous?.uniform ?? { value: 1 };
+  const original = material.onBeforeCompile;
+  const cacheKey = material.customProgramCacheKey();
+  const compile: THREE.Material["onBeforeCompile"] = (shader, renderer) => {
+    original.call(material, shader, renderer);
+    shader.uniforms.uSpecimenVisibility = uniform;
+    shader.fragmentShader = "uniform float uSpecimenVisibility;\n" + shader.fragmentShader.replace(
+      "#include <dithering_fragment>",
+      `#include <dithering_fragment>
+      if (uSpecimenVisibility < 1.0) {
+        float fadePattern = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+        if (fadePattern >= uSpecimenVisibility) discard;
+      }`,
+    );
+  };
+  material.onBeforeCompile = compile;
+  material.customProgramCacheKey = () => `${cacheKey}-specimen-fade`;
+  material.needsUpdate = true;
+  materialFades.set(material, { uniform, compile });
+  return uniform;
+}
+
 /** 유리꽃 GLB + 바닥 반사(뒤집은 복제본). 같은 URL은 캐시된 장면을 공유하므로 재질 교체는 1회만 일어난다. */
-export function PlantModel({ model }: { model: string }) {
+export function PlantModel({ model, shown = true }: { model: string; shown?: boolean }) {
+  const display = useRef<THREE.Group>(null);
+  const light = useRef<THREE.PointLight>(null);
+  const visibility = useRef(1);
   const { scene } = useGLTF(`/models/plants/${model}.glb`, "/draco/");
   const core = useMemo(() => {
     const { core: coreColor, coreIntensity = 3, light = 1.5, lightOffset, ...look } = LOOKS[model] ?? GLASS;
@@ -92,7 +138,9 @@ export function PlantModel({ model }: { model: string }) {
           const r = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
           o.scale.setScalar(0.6 + 1.8 * r * r);
         });
-    return { at, color: coreColor, light, body };
+    const materials = new Set(meshes.flatMap((mesh) => Array.isArray(mesh.material) ? mesh.material : [mesh.material]));
+    const fades = [...materials].map(applyVisibilityFade);
+    return { at, color: coreColor, light, body, fades };
   }, [scene, model]);
   // 반사 복제본은 반투명 바닥보다 먼저 그린다(바닥 renderOrder -1)
   const mirror = useMemo(() => {
@@ -100,14 +148,23 @@ export function PlantModel({ model }: { model: string }) {
     c.traverse((o) => (o.renderOrder = -2));
     return c;
   }, [scene]);
-  useFrame(({ clock }) => (uTime.value = clock.elapsedTime));
+  useFrame(({ clock }, delta) => {
+    uTime.value = clock.elapsedTime;
+    const target = shown ? 1 : 0;
+    const next = THREE.MathUtils.damp(visibility.current, target, 8, delta);
+    const amount = Math.abs(next - target) < 0.01 ? target : next;
+    visibility.current = amount;
+    core.fades.forEach((uniform) => { uniform.value = amount; });
+    if (display.current) display.current.visible = amount > 0;
+    if (light.current) light.current.intensity = core.light * amount;
+  });
   return (
-    <>
+    <group ref={display}>
       <primitive object={scene} />
       <primitive object={mirror} scale={[1, -1, 1]} />
-      <pointLight position={core.at} color={core.color} intensity={core.light} distance={3} />
-      {model === "electric" && core.body && <Lightning body={core.body} center={core.at} />}
-    </>
+      <pointLight ref={light} position={core.at} color={core.color} intensity={core.light} distance={3} />
+      {model === "electric" && core.body && <Lightning body={core.body} center={core.at} visibility={visibility} />}
+    </group>
   );
 }
 

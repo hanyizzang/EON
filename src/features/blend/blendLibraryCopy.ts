@@ -1,18 +1,18 @@
-type PlantCopy = { code: string; nameEn: string; nameKo: string };
+type PlantCopy = { nameEn: string; nameKo: string };
 type EssenceCopy = { nameEn: string; note: string; description: string };
 
 // EON library display text, keyed to the existing plant and ingredient IDs.
 export const blendPlantCopy: Readonly<Partial<Record<string, PlantCopy>>> = {
-  frost: { code: "P001", nameEn: "CRYORA", nameKo: "크리오라" },
-  fluid: { code: "P002", nameEn: "LIQUÉA", nameKo: "리퀘아" },
-  alloy: { code: "P003", nameEn: "MERCORA", nameKo: "메르코라" },
-  mist: { code: "P005", nameEn: "VAPORA", nameKo: "바포라" },
-  lumen: { code: "P004", nameEn: "FLAMORA", nameKo: "플라모라" },
-  resin: { code: "P007", nameEn: "GELORA", nameKo: "젤로라" },
-  veil: { code: "P009", nameEn: "LUCÉA", nameKo: "루세아" },
-  filament: { code: "P008", nameEn: "SILORA", nameKo: "실로라" },
-  porous: { code: "P006", nameEn: "VITREA", nameKo: "비트레아" },
-  orbit: { code: "P010", nameEn: "VOLTÉA", nameKo: "볼테아" },
+  frost: { nameEn: "CRYORA", nameKo: "크리오라" },
+  fluid: { nameEn: "LIQUÉA", nameKo: "리퀘아" },
+  alloy: { nameEn: "MERCORA", nameKo: "메르코라" },
+  mist: { nameEn: "VAPORA", nameKo: "바포라" },
+  lumen: { nameEn: "FLAMORA", nameKo: "플라모라" },
+  resin: { nameEn: "GELORA", nameKo: "젤로라" },
+  veil: { nameEn: "LUCÉA", nameKo: "루세아" },
+  filament: { nameEn: "SILORA", nameKo: "실로라" },
+  porous: { nameEn: "VITREA", nameKo: "비트레아" },
+  orbit: { nameEn: "VOLTÉA", nameKo: "볼테아" },
 };
 
 export const blendEssenceCopy: Readonly<Partial<Record<string, EssenceCopy>>> = {

@@ -193,14 +193,47 @@ export const SHADERS: Record<string, MaterialShader> = {
       diffuseColor.rgb = tint * (0.55 + 0.45 * shade);
       totalEmissiveRadiance += vec3(1.0, 0.55, 0.25) * inner * 0.6 + rainbow * fres * 0.65;`,
   },
-  // 투명: 아주 얇은 잎. 정면은 뒤가 비치고, 윤곽과 빛 받는 면만 무채색으로 드러난다
+  // 투명 꽃잎의 정면은 옅게 유지하고, 굽은 가장자리에 백색과 간섭색 반사를 모은다.
   clear: {
     frag: `
-      // 빛 받는 면은 희게, 등진 면은 거의 사라져 흑백 명암이 뚜렷하게
-      float lit = smoothstep(0.35, 1.0, shade);
-      diffuseColor.rgb = vec3(0.6);
-      diffuseColor.a = clamp(0.002 + 0.05 * fres + 0.1 * lit * lit, 0.0, 0.15);
-      totalEmissiveRadiance = vec3(1.0) * (0.003 + 0.18 * lit * lit + 0.05 * fres);`,
+      vec3 viewDir = normalize(vViewPosition);
+      float grazing = 1.0 - clamp(abs(dot(normal, viewDir)), 0.0, 1.0);
+      float rim = pow(grazing, 3.2);
+      float edge = pow(grazing, 6.0);
+      float throat = exp(-13.0 * dCore * dCore);
+      vec3 reflected = reflect(-viewDir, normal);
+
+      float key = pow(max(dot(reflected, normalize(vec3(-0.52, 0.66, 0.54))), 0.0), 7.0);
+      float fill = pow(max(dot(reflected, normalize(vec3(0.74, 0.26, 0.62))), 0.0), 9.0);
+
+      // 꽃잎 안쪽에서는 굴곡을 따라 좁고 부드러운 리본 형태로 프리즘 반사가 맺힌다.
+      float grain = snoise(vObj * vec3(4.1, 1.7, 3.4));
+      float stripDistance = dot(reflected, vec3(0.34, 0.88, -0.33)) + 0.16 + 0.12 * grain;
+      float strip = exp(-19.0 * stripDistance * stripDistance) * smoothstep(-0.65, 0.35, reflected.z);
+      float fold = smoothstep(0.08, 0.57, grazing) * (1.0 - 0.78 * edge);
+      float prism = strip * fold * (1.0 - 0.6 * throat);
+      float edgeAccent = edge * smoothstep(0.03, 0.58, grain) * (1.0 - 0.8 * throat);
+
+      // 모델 표면에 고정된 굴절 띠가 꽃잎의 넓은 면에도 색을 남긴다.
+      vec3 fromCore = vObj - uCore;
+      float curve = sin(dot(fromCore, vec3(4.8, -3.6, 3.0)) + grain * 1.4);
+      float caustic = exp(-13.0 * curve * curve) * smoothstep(-0.12, 0.56, grain);
+      caustic *= smoothstep(0.30, 0.78, dCore) * (0.27 + 0.73 * fold);
+
+      float film = grazing * 0.45 + dot(vObj, vec3(0.24, 0.32, -0.23)) + grain * 0.09;
+      vec3 spectrum = 0.5 + 0.5 * cos(6.2832 * (film + vec3(0.0, 0.33, 0.67)));
+      vec3 silver = vec3(0.88, 0.94, 1.0);
+      vec3 warm = vec3(1.0, 0.88, 0.77);
+      vec3 cool = vec3(0.71, 0.77, 1.0);
+      vec3 prismTint = mix(silver, spectrum, 0.78);
+      vec3 rimTint = mix(silver, spectrum, 0.41 * (1.0 - edge));
+
+      diffuseColor.rgb = mix(vec3(0.53, 0.60, 0.72), rimTint, rim);
+      diffuseColor.a = 0.017 + 0.23 * rim + 0.115 * edge + 0.145 * prism + 0.105 * caustic + 0.045 * throat;
+      totalEmissiveRadiance += silver * 0.07 + rimTint * (1.02 * rim + 1.72 * edge);
+      totalEmissiveRadiance += prismTint * (3.5 * prism + 3.4 * caustic);
+      totalEmissiveRadiance += silver * (3.25 * edgeAccent + 0.42 * strip * rim);
+      totalEmissiveRadiance += warm * (0.54 * key + 0.46 * throat) + cool * 0.52 * fill;`,
   },
   // 섬유: 겹겹이 쌓인 실크. 중심에서 퍼지는 겹 무늬 + 가는 섬유결, 라벤더~핑크~중심 흰빛, 줄기는 옅게
   silk: {

@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useState, useSyncExternalStore } from "react";
-import { INGREDIENTS, PLANTS, type Ingredient } from "@/data/catalog";
+import { INGREDIENTS, type Ingredient } from "@/data/catalog";
+import { botanicalPlantOrder } from "@/features/botanical/botanicalCopy";
 import { openRecord } from "@/lib/db";
 import { playfairDisplay } from "@/lib/fonts";
 import { useSelection } from "@/stores";
@@ -71,7 +72,7 @@ export function BlendLab() {
       </header>
 
       <div>
-        {PLANTS.map((plant) => {
+        {botanicalPlantOrder.map((plant) => {
           const copy = blendPlantCopy[plant.id] ?? plant;
 
           return (
@@ -86,7 +87,7 @@ export function BlendLab() {
                   />
                 </div>
                 <div className={styles.specimenInfo}>
-                  <p className="label" style={{ color: plant.color }}>{copy.code}</p>
+                  <p className="label" style={{ color: plant.color }}>{plant.code}</p>
                   <h2 id={`row-${plant.id}`} className={`${styles.specimenName} ${playfairDisplay.className}`}>{copy.nameEn}</h2>
                   <p className="text-sm text-light">{copy.nameKo}</p>
                 </div>

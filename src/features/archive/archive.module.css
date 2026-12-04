@@ -187,8 +187,8 @@
 .empty {
   display: grid;
   justify-items: start;
-  gap: 24px;
-  padding-block: 80px;
+  gap: 12px;
+  padding-block: 24px 80px;
 }
 
 .empty a {
