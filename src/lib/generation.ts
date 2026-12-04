@@ -12,7 +12,14 @@ export const profileSchema = z.object({
     surface: z.string(),
     mood: z.string(),
   }),
-  bottlePrompt: z.string().describe("English prompt describing ONLY the bottle's unique form, material and cap"),
+  bottleDesign: z.object({
+    core: z.string().describe("English, one sentence. The clear thick crystal body that holds the liquid: its rounded or faceted shape and how it sits"),
+    bloomWrap: z.string().describe("English, one or two sentences. The single sculptural petal/ribbon gesture made of the main plant's material, wrapping the body and rising into the neck"),
+    secondaryDetail: z.string().describe("English, one sentence. How the secondary plants appear: an inner petal layer, inclusion, edge finish or accent within the same gesture"),
+    cap: z.string().describe("English, one sentence. The cap or stopper, continuing the bloom gesture"),
+    colorway: z.string().describe("English. One clean luminous dominant hue plus at most one accent, and the liquid tint"),
+    ingredientMapping: z.array(z.string()).describe("한국어, 사용자에게 보이는 문장. 향료마다 한 줄: 어떤 향료가 병의 어디에 어떻게 보이는지. 필드 이름 금지"),
+  }),
   moodPrompt: z.string().describe("English prompt for an atmospheric campaign scene featuring the same bottle"),
 });
 export type Profile = z.infer<typeof profileSchema>;

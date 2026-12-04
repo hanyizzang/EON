@@ -38,15 +38,6 @@
   line-height: 1.14;
 }
 
-.introCopy {
-  max-width: 476px;
-  color: #c1c8cf;
-  font-size: 14px;
-  line-height: 1.65;
-  text-align: right;
-  word-break: keep-all;
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -229,10 +220,6 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 13px;
-  }
-
-  .introCopy {
-    text-align: left;
   }
 }
 

@@ -84,8 +84,9 @@ export function ResultView({ id }: { id: string }) {
   }
 
   return (
-    <main className="min-h-screen px-10 pb-24 pt-24">
-      <section className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-14">
+    <main className="min-h-screen px-16 xl:px-24">
+      {/* 첫 화면: 비주얼 + 정보가 한 화면에 들어간다. */}
+      <section className="grid h-screen grid-cols-[auto_minmax(0,1fr)] gap-10 pb-6 pt-20">
         {/* 비주얼 */}
         <div>
           <div className="mb-4 flex gap-8" role="tablist" aria-label="결과 보기">
@@ -102,7 +103,7 @@ export function ResultView({ id }: { id: string }) {
               </button>
             ))}
           </div>
-          <div className="hairline relative aspect-square w-full overflow-hidden border bg-carbon/30">
+          <div className="hairline relative aspect-square w-[min(calc(100vh-9rem),44vw)] overflow-hidden border bg-carbon/30">
             {tab === "image" &&
               (url("image") ? (
                 // eslint-disable-next-line @next/next/no-img-element -- 로컬 Blob/서명 URL
@@ -112,22 +113,17 @@ export function ResultView({ id }: { id: string }) {
               ))}
             {tab === "model3d" && (url("model3d") ? <ModelViewer url={url("model3d")!} /> : <Pending state={asset("model3d")} label="3D MODEL" onRetry={retry("model3d")} />)}
           </div>
-          {tab === "model3d" && (
-            <p className="mt-3 text-[11px] leading-relaxed text-silver/80">
-              3D 모델은 원본 이미지로부터 추정한 시각화용 형태입니다. 뒷면·투명·금속 재질이 원본 이미지와 다를 수 있으며 제조 가능성을 보장하지 않습니다.
-            </p>
-          )}
         </div>
 
         {/* 정보 */}
-        <div className="flex flex-col">
+        <div className="flex min-h-0 flex-col pt-8">
           <p className="label">{code} · Synthesized Scent</p>
-          <h1 className="font-display mt-4 text-5xl font-light leading-[1.05] tracking-tight">{profile.name}</h1>
-          <p className="mt-2 text-lg text-silver">{profile.nameKo}</p>
-          <p className="mt-8 text-[15px] leading-relaxed text-light/85">{profile.description}</p>
-          <p className="mt-4 font-mono text-[11px] tracking-wider text-silver">{profile.scentKeywords.join(" · ")}</p>
+          <h1 className="font-display mt-3 text-4xl font-light leading-[1.05] tracking-tight">{profile.name}</h1>
+          <p className="mt-1 text-base text-silver">{profile.nameKo}</p>
+          <p className="mt-3 text-[13px] leading-relaxed text-light/85">{profile.description}</p>
+          <p className="mt-3 line-clamp-1 font-mono text-[11px] tracking-wider text-silver">{profile.scentKeywords.join(" · ")}</p>
 
-          <dl className="hairline mt-10 grid grid-cols-2 gap-x-8 gap-y-4 border-t pt-6 text-[13px]">
+          <dl className="hairline mt-4 grid grid-cols-2 gap-x-8 gap-y-3 border-t pt-4 text-[12px] leading-snug">
             {(
               [
                 ["Silhouette", profile.designConcept.silhouette],
@@ -138,19 +134,21 @@ export function ResultView({ id }: { id: string }) {
             ).map(([k, v]) => (
               <div key={k}>
                 <dt className="label">{k}</dt>
-                <dd className="mt-1 text-light/80">{v}</dd>
+                <dd className="mt-0.5 line-clamp-1 text-light/80" title={v}>
+                  {v}
+                </dd>
               </div>
             ))}
           </dl>
 
-          <div className="hairline mt-8 border-t pt-6">
+          <div className="hairline mt-4 border-t pt-4">
             <p className="label">Ingredients · {ingredientIds.length}</p>
-            <ul className="mt-3 space-y-2 text-[13px]">
+            <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[12px]">
               {[...byPlant].map(([pid, names]) => {
                 const plant = getPlant(pid)!;
                 return (
-                  <li key={pid} className="flex gap-3">
-                    <span className="w-28 shrink-0" style={{ color: plant.color }}>
+                  <li key={pid}>
+                    <span className="mr-2" style={{ color: plant.color }}>
                       {blendPlantCopy[pid]?.nameEn ?? plant.nameEn}
                     </span>
                     <span className="text-light/75">{names.join(", ")}</span>
@@ -160,36 +158,48 @@ export function ResultView({ id }: { id: string }) {
             </ul>
           </div>
 
-          <div className="mt-auto pt-10">
-            <div className="flex flex-wrap gap-x-6 gap-y-3">
+          {/* 이전 형식 기록에는 bottleDesign이 없다. */}
+          {profile.bottleDesign?.ingredientMapping.length ? (
+            <div className="hairline mt-4 border-t pt-4">
+              <p className="label">Bottle Design · 향료가 담긴 자리</p>
+              {/* 한 화면에 들어가도록 항목마다 두 줄로 줄이고, 전체 문장은 hover로 본다. */}
+              <ul className="mt-2 grid grid-cols-2 gap-x-8 gap-y-2 text-[12px] leading-snug text-light/75">
+                {profile.bottleDesign.ingredientMapping.map((line) => (
+                  <li key={line} className="line-clamp-2" title={line}>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="mt-auto pt-5">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               {(["image", "model3d", "mood"] as const).map((k) => (
                 <button
                   key={k}
                   onClick={() => download(k)}
                   disabled={!url(k)}
-                  className="font-mono text-[11px] tracking-[0.2em] text-light hover:underline disabled:text-alloy disabled:no-underline"
+                  className="font-mono text-[11px] tracking-[0.12em] text-light hover:underline disabled:text-alloy disabled:no-underline"
                 >
                   ↓ {k === "image" ? "IMAGE" : k === "model3d" ? "GLB" : "MOOD CUT"}
                 </button>
               ))}
+              <Link
+                href="/blend"
+                className="ml-auto inline-flex h-9 items-center border border-light px-6 font-mono text-[11px] tracking-[0.24em] text-light hover:bg-light hover:text-void"
+              >
+                NEW BLEND
+              </Link>
             </div>
-            <p className="mt-4 text-[11px] text-silver">이 결과는 이 브라우저의 아카이브에 저장됩니다. 같은 향료 조합을 다시 고르면 이 결과가 열립니다.</p>
-            <p className="mt-2 text-[11px] leading-relaxed text-silver/70">
-              예상 향 설명은 선택한 향료에 대한 디지털 해석이며 실제 향이나 제조를 보장하지 않습니다.
-            </p>
-            <Link
-              href="/blend"
-              className="mt-8 inline-flex h-11 items-center border border-light px-8 font-mono text-[12px] tracking-[0.24em] text-light hover:bg-light hover:text-void"
-            >
-              NEW BLEND
-            </Link>
           </div>
         </div>
       </section>
 
-      <section className="mt-24">
-        <p className="label mb-4">Mood Cut</p>
-        <div className="hairline relative aspect-[3/2] w-full overflow-hidden border">
+      {/* 다음 화면: 무드컷 */}
+      <section className="flex h-screen flex-col justify-center py-12">
+        <p className="label mx-auto mb-4 w-[min(100%,calc((100vh-8rem)*1.7778))]">Mood Cut</p>
+        <div className="hairline relative mx-auto aspect-video w-[min(100%,calc((100vh-8rem)*1.7778))] overflow-hidden border">
           {url("mood") ? (
             // eslint-disable-next-line @next/next/no-img-element -- 로컬 Blob/서명 URL
             <img src={url("mood")} alt={`${profile.name} 무드컷`} className="h-full w-full object-cover" />
