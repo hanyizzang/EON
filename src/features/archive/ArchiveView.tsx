@@ -45,7 +45,6 @@ const previewScents = [
   { code: "No. 019", name: "Serin", createdAt: "2026-11-18", ingredientIds: ["fluid-03", "mist-02", "alloy-03"], material: "liquid" },
 ] satisfies (Omit<Scent, "essences"> & { ingredientIds: string[] })[];
 
-const archiveNotice = "기록은 로그인 없이 이 브라우저에만 저장되며 다른 기기와 동기화되지 않습니다. 데이터 삭제나 저장 공간 부족으로 사라질 수 있으니 중요한 결과는 다운로드해 보관하세요.";
 const downloads: [FileKey, string][] = [["image", "Image"], ["model3d", "GLB"], ["mood", "Mood"]];
 const dateFormat = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone: "Asia/Seoul" });
 
@@ -164,7 +163,6 @@ export function ArchiveView({ preview = false }: { preview?: boolean }) {
           <p className="label">{populated ? "Archive" : "Archive · Local Records"}</p>
           <h1 className={playfairDisplay.className}>{populated ? "My Fragrance Archive" : "Your Synthesized Scents"}</h1>
         </div>
-        <p className={styles.introCopy}>{archiveNotice}</p>
       </header>
 
       {error && <p className={styles.status} role="alert">{error}</p>}

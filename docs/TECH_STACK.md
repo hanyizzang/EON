@@ -12,7 +12,7 @@
 | 상태 | Zustand | 클라이언트 선택·씬 상태 |
 | 응답 구조화 | Zod | AI 구조화 응답 스키마 |
 | 에셋 제작 | Blender | 식물, 향료, 공간 모델·렌더 |
-| AI | OpenAI API, GPT Image API, Meshy API | 향 프로파일·이미지·Image-to-3D |
+| AI | OpenAI API, GPT Image API, Meshy API | 향 프로파일·이미지·형상 참조 다각도 이미지·Multi-Image-to-3D |
 | 로컬 기록 | IndexedDB, Dexie.js | 생성 진행 상태, 메타데이터 및 Blob 저장 |
 | 배포 | Vercel | Next.js 배포 |
 | CI/CD | GitHub Actions, Vercel | lint, typecheck, 테스트, 빌드, 배포 |
@@ -30,7 +30,7 @@ flowchart TD
   B --> D[IndexedDB / Dexie]
   A --> O[OpenAI text]
   A --> I[GPT Image]
-  A --> M[Meshy Image-to-3D]
+  A --> M[Meshy Multi-Image-to-3D]
 ```
 정적 식물·향료 카탈로그는 JSON/TypeScript 데이터로 관리하고 서버도 동일한 정본을 사용한다. 서버는 상태를 저장하지 않는다. 생성 진행 상태와 결과는 모두 브라우저 IndexedDB에 둔다. 각 API 호출은 단계 하나만 처리하고, 3D는 Meshy 작업 ID로 상태를 조회한다. 외부 API 키는 절대 브라우저에 전달하지 않는다.
 
@@ -59,7 +59,7 @@ GLB/glTF, PBR 재질, 환경 HDRI. Meshopt 또는 Draco 압축, KTX2 텍스처, 
 - https://drei.docs.pmnd.rs/
 - https://gsap.com/docs/v3/
 - https://platform.openai.com/docs/
-- https://docs.meshy.ai/en/api/image-to-3d
+- https://docs.meshy.ai/en/api/multi-image-to-3d
 - https://www.inngest.com/docs
 - https://upstash.com/docs/
 - https://developers.cloudflare.com/r2/

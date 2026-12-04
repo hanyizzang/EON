@@ -16,7 +16,7 @@ API 키가 없어도 HOME·BOTANICAL·BLEND LAB·ARCHIVE는 동작한다. SYNTHE
 1. `.env.example`을 `.env.local`로 복사해 값을 채운다(커밋 금지).
 2. 외부 서비스 준비
    - **OpenAI**: 텍스트(`OPENAI_TEXT_MODEL`, 기본 `gpt-5.5`)·이미지(`OPENAI_IMAGE_MODEL`, 기본 `gpt-image-2`). 모델 ID는 PoC에서 확정.
-   - **Meshy**: Image-to-3D (`MESHY_AI_MODEL`, 기본 `latest`). 이미지는 data URI로 전달.
+   - **Meshy**: Multi-Image-to-3D (`MESHY_AI_MODEL`, 기본 `latest`). 불투명 형상 참조 3장과 원본(텍스처)을 data URI로 전달.
    - **Upstash Redis**: 작업 상태·요청 제한.
    - **Cloudflare R2**: 비공개 버킷. 아래 두 설정 필요
      - CORS: `GET` 허용, Origin = 사이트 도메인(로컬은 `http://localhost:3000`). 브라우저가 서명 URL로 이미지·GLB를 받아 IndexedDB에 저장하기 때문.
