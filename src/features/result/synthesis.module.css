@@ -1,0 +1,119 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: var(--color-void);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  animation: sceneIn 1400ms ease-out both;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  animation: kenBurns 9s ease-out both;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--color-void) 8%, color-mix(in srgb, var(--color-void) 35%, transparent) 55%, color-mix(in srgb, var(--color-void) 70%, transparent));
+}
+
+/* 문장이 한 줄씩 떠오른다. --i: 줄 순서 */
+.line {
+  animation: lineIn 1100ms ease-out both;
+  animation-delay: calc(600ms + var(--i, 0) * 1300ms);
+}
+
+/* 시작 장면: 흩어진 향료 이름이 천천히 떠다닌다. */
+.float {
+  position: absolute;
+  white-space: nowrap;
+  animation: lineIn 1600ms ease-out both, drift 7s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i, 0) * 180ms), 0ms;
+}
+
+/* 합성 장면: 이름이 가운데로 모여 사라진다. --x/--y: 출발 위치 */
+.converge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  white-space: nowrap;
+  animation: converge 6s cubic-bezier(0.7, 0, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+.core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16rem;
+  height: 16rem;
+  border-radius: 9999px;
+  translate: -50% -50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-light) 75%, transparent) 0%, color-mix(in srgb, var(--color-light) 12%, transparent) 30%, transparent 65%);
+  animation: corePulse 10s ease-out both;
+}
+
+.plantImage {
+  animation: plantIn 1800ms ease-out both;
+}
+
+.complete {
+  animation: sceneIn 900ms ease-out both;
+}
+
+@keyframes sceneIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes kenBurns {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+@keyframes lineIn {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes drift {
+  from { translate: 0 0; }
+  to { translate: 0 -14px; }
+}
+
+@keyframes converge {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); }
+  15% { opacity: 0.9; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); }
+  80% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+}
+
+@keyframes corePulse {
+  0%, 45% { opacity: 0; transform: scale(0.2); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0.8; transform: scale(1.15); }
+}
+
+@keyframes plantIn {
+  from { opacity: 0; transform: scale(0.94); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg, .float, .converge, .core, .plantImage, .line {
+    animation-name: sceneIn;
+    animation-duration: 800ms;
+  }
+  .converge { opacity: 0.7; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); }
+}

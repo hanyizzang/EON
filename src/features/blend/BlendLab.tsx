@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { INGREDIENTS, type Ingredient } from "@/data/catalog";
 import { botanicalPlantOrder } from "@/features/botanical/botanicalCopy";
 import { openRecord } from "@/lib/db";
 import { playfairDisplay } from "@/lib/fonts";
-import { useSelection } from "@/stores";
+import { useActiveBlend, useSelection } from "@/stores";
 import styles from "./blend.module.css";
 import { blendEssenceCopy, blendPlantCopy } from "./blendLibraryCopy";
 
@@ -44,20 +44,32 @@ export function BlendLab() {
   const ids = useSelection((s) => s.ids);
   const toggle = useSelection((s) => s.toggle);
   const clear = useSelection((s) => s.clear);
+  const activeId = useActiveBlend((s) => s.id);
+  const setActive = useActiveBlend((s) => s.set);
   const [status, setStatus] = useState<{ busy: boolean; error?: string }>({ busy: false });
   const selected = hydrated ? ids : [];
   const count = selected.length;
+  const resuming = hydrated && activeId !== null;
+
+  // 진행 중인 생성이 있으면 향료 선택 대신 그 결과 화면으로 돌아간다.
+  useEffect(() => {
+    if (resuming) router.replace(`/result/${activeId}`);
+  }, [resuming, activeId, router]);
 
   async function synthesize() {
     if (count === 0 || status.busy) return;
     setStatus({ busy: true });
     try {
       // 같은 조합의 기록이 있으면 그 결과로, 없으면 새 기록을 만들어 결과 페이지에서 생성한다.
-      router.push(`/result/${await openRecord(selected)}`);
+      const id = await openRecord(selected);
+      setActive(id);
+      router.push(`/result/${id}`);
     } catch {
       setStatus({ busy: false, error: "브라우저 저장소를 열지 못했습니다. 저장 공간이나 시크릿 모드 설정을 확인해 주세요." });
     }
   }
+
+  if (resuming) return <main className="min-h-screen" />;
 
   return (
     <main className={styles.lab}>

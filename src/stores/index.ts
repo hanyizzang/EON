@@ -39,3 +39,16 @@ export const useBotanical = create<BotanicalState>()((set) => ({
   setHovered: (hovered) => set({ hovered }),
   setDrag: (drag) => set({ drag }),
 }));
+
+/** BLEND LAB에서 진행 중인 생성 기록 id — 다른 페이지에 갔다 와도 그 결과로 돌아가고, 생성은 전역에서 이어진다. */
+type ActiveBlendState = {
+  id: string | null;
+  set: (id: string | null) => void;
+};
+
+export const useActiveBlend = create<ActiveBlendState>()(
+  persist((set) => ({ id: null, set: (id) => set({ id }) }), {
+    name: "blend-active",
+    storage: createJSONStorage(() => sessionStorage),
+  }),
+);
