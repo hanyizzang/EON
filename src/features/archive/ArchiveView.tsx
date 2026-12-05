@@ -110,7 +110,7 @@ function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: Don
                   </button>
                 );
               })}
-              <button type="button" onClick={() => onDelete(record)}>기록 삭제</button>
+              {!record.showcase && <button type="button" onClick={() => onDelete(record)}>기록 삭제</button>}
             </div>
           </details>
         </>
