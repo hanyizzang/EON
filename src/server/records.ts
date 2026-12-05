@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ArchiveRecord, FileKey } from "@/lib/db";
-import { FILE_NAMES } from "@/lib/db";
+import { FILE_NAMES, SHOWCASE_OWNER } from "@/lib/db";
 import type { Step } from "@/lib/generation";
 import { env } from "@/server/env";
 
@@ -39,6 +39,7 @@ const toRecord = (r: Row): ArchiveRecord => ({
   model3d: r.model3d ?? undefined,
   meshyTaskId: r.meshy_task_id ?? undefined,
   errors: r.errors,
+  ...(r.owner === SHOWCASE_OWNER && { showcase: true }),
 });
 
 /** 요청 헤더의 익명 브라우저 ID. 로그인이 없으므로 이 값이 곧 기록 접근 권한이다. */
@@ -53,9 +54,29 @@ function check<T>({ data, error }: { data: T; error: { message: string } | null 
   return data;
 }
 
+/** 고정 전시 기록 순서(Delyra·Ilunea·Melora·Aureon·Olyra·Nuvora·Nuvella). 목록에 없는 고정 기록은 그 뒤에 최신순. */
+const SHOWCASE_ORDER = [
+  "alloy-03_frost-03_frost-04_frost-05",
+  "alloy-01_alloy-02_filament-03_fluid-01_fluid-04_fluid-05_mist-03_orbit-02_veil-03_veil-04",
+  "alloy-05_lumen-01_lumen-02_lumen-03_lumen-04_lumen-05_orbit-04_orbit-05_resin-04_resin-05",
+  "alloy-02_orbit-02_porous-02_veil-02_veil-04",
+  "fluid-02_fluid-03_porous-03_resin-01_resin-03",
+  "alloy-02_filament-03_fluid-04_orbit-02_veil-03_veil-04",
+  "fluid-02_fluid-03_frost-02_mist-02_orbit-03_porous-01_porous-03_porous-04_resin-01_resin-03",
+];
+const showcaseRank = (id: string) => {
+  const i = SHOWCASE_ORDER.indexOf(id);
+  return i < 0 ? SHOWCASE_ORDER.length : i;
+};
+
+/** 내 기록(최신순) 뒤에 고정 전시 기록을 붙인다. 같은 조합을 내가 만들었으면 내 기록만 남긴다. */
 export async function listRecords(owner: string) {
-  const rows = check(await sb().from("records").select().eq("owner", owner).order("created_at", { ascending: false }));
-  return (rows as Row[]).map(toRecord);
+  const rows = check(
+    await sb().from("records").select().in("owner", [owner, SHOWCASE_OWNER]).order("created_at", { ascending: false }),
+  ) as Row[];
+  const mine = rows.filter((r) => r.owner === owner);
+  const ids = new Set(mine.map((r) => r.id));
+  return [...mine, ...rows.filter((r) => r.owner === SHOWCASE_OWNER && !ids.has(r.id)).sort((x, y) => showcaseRank(x.id) - showcaseRank(y.id))].map(toRecord);
 }
 
 export async function getRecord(owner: string, id: string) {

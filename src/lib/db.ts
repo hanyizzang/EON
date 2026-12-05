@@ -19,7 +19,12 @@ export type ArchiveRecord = {
   model3d?: string;
   meshyTaskId?: string;
   errors?: Partial<Record<Step, string>>;
+  /** 누구에게나 보이는 고정 전시 기록. 삭제할 수 없다. */
+  showcase?: boolean;
 };
+
+/** 고정 전시 기록의 owner. 이 owner의 기록은 모든 브라우저의 아카이브에 함께 보인다. */
+export const SHOWCASE_OWNER = "00000000-0000-4000-8000-00000000e0e0";
 
 export const comboKey = (ids: string[]) => [...new Set(ids)].sort().join("_");
 
