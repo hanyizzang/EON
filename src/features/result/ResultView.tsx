@@ -2,16 +2,20 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { getIngredient, getPlant } from "@/data/catalog";
 import { blendEssenceCopy, blendPlantCopy } from "@/features/blend/blendLibraryCopy";
 import { FILE_NAMES, downloadBlob, type FileKey } from "@/lib/db";
 import type { Step, StepStatus } from "@/lib/generation";
+import { useActiveBlend } from "@/stores";
+import { SynthesisScreen } from "./SynthesisScreen";
 import { retryStep, stepStatus, useGenerationRunner, useObjectUrl, useRecord } from "./useLocalRecord";
 
 type AssetState = { status: StepStatus; error?: string };
 
 const ModelViewer = dynamic(() => import("./ModelViewer").then((m) => m.ModelViewer), { ssr: false });
+
+const STEPS: Step[] = ["profile", "image", "model3d", "mood"];
 
 function Pending({ state, label, onRetry }: { state?: AssetState; label: string; onRetry?: () => void }) {
   const failed = state?.status === "failed";
@@ -47,11 +51,19 @@ export function ResultView({ id }: { id: string }) {
   const ingredientIds = record?.ingredientIds ?? [];
   const asset = (s: Step): AssetState | undefined => record ? { status: stepStatus(record, s), error: record.errors?.[s] } : undefined;
   const retry = (s: Step) => () => void retryStep(id, s);
+  const leaveBlend = useActiveBlend((s) => s.set);
+  const generating = Boolean(record && STEPS.some((s) => stepStatus(record, s) === "running"));
+  // 처음 열었을 때 생성 중이면 전체 대기 화면, 다 끝나면 한 번에 공개. 공개 후 재시도는 칸별 대기로만 보인다.
+  const [phase, setPhase] = useState<"init" | "waiting" | "revealed">("init");
+  if (phase === "init" && record !== undefined) setPhase(generating ? "waiting" : "revealed");
+  const reveal = useCallback(() => setPhase("revealed"), []);
 
   function download(k: FileKey) {
     const blob = record?.[k];
     if (blob) downloadBlob(blob, `${code}-${FILE_NAMES[k]}`);
   }
+
+  if (phase === "waiting" && record) return <SynthesisScreen record={record} complete={!generating} onDone={reveal} />;
 
   if (!profile) {
     return (
@@ -187,6 +199,7 @@ export function ResultView({ id }: { id: string }) {
               ))}
               <Link
                 href="/blend"
+                onClick={() => leaveBlend(null)}
                 className="ml-auto inline-flex h-9 items-center border border-light px-6 font-mono text-[11px] tracking-[0.24em] text-light hover:bg-light hover:text-void"
               >
                 NEW BLEND

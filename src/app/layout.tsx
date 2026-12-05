@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import { TopBar } from "@/components/layout/TopBar";
+import { GenerationKeeper } from "@/features/result/GenerationKeeper";
 import "./globals.css";
 
 const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" });
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
           <TopBar />
+          <GenerationKeeper />
           {children}
       </body>
     </html>
