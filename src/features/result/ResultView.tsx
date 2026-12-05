@@ -173,7 +173,7 @@ export function ResultView({ id }: { id: string }) {
           {/* 이전 형식 기록에는 bottleDesign이 없다. */}
           {profile.bottleDesign?.ingredientMapping.length ? (
             <div className="hairline mt-4 border-t pt-4">
-              <p className="label">Bottle Design · 향료가 담긴 자리</p>
+              <p className="label">Bottle Design</p>
               {/* 한 화면에 들어가도록 항목마다 두 줄로 줄이고, 전체 문장은 hover로 본다. */}
               <ul className="mt-2 grid grid-cols-2 gap-x-8 gap-y-2 text-[12px] leading-snug text-light/75">
                 {profile.bottleDesign.ingredientMapping.map((line) => (
@@ -210,9 +210,10 @@ export function ResultView({ id }: { id: string }) {
       </section>
 
       {/* 다음 화면: 무드컷 */}
-      <section className="flex h-screen flex-col justify-center py-12">
-        <p className="label mx-auto mb-4 w-[min(100%,calc((100vh-8rem)*1.7778))]">Mood Cut</p>
-        <div className="hairline relative mx-auto aspect-video w-[min(100%,calc((100vh-8rem)*1.7778))] overflow-hidden border">
+      {/* 좌우는 main 패딩 그대로(원본 이미지 왼쪽~NEW BLEND 오른쪽 선). 위아래 여백은 좁게 둬 세로를 키운다. 16:9 원본은 cover로 살짝 잘린다. */}
+      <section className="h-screen py-8">
+        <div className="hairline relative h-full w-full overflow-hidden border">
+          <p className="label absolute left-5 top-4 z-10">Mood Cut</p>
           {url("mood") ? (
             // eslint-disable-next-line @next/next/no-img-element -- 로컬 Blob/서명 URL
             <img src={url("mood")} alt={`${profile.name} 무드컷`} className="h-full w-full object-cover" />
