@@ -332,7 +332,7 @@
 
 .bottle img {
   width: min(82%, 430px);
-  max-height: 86%;
+  max-height: 74%;
   height: auto;
   object-fit: contain;
   translate: 0 clamp(12px, 1.3vw, 16px);

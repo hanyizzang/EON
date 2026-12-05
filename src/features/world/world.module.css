@@ -1,0 +1,522 @@
+.world {
+  --narration: #cfc7d3;
+  --dim: #8e8495;
+  --line: rgb(205 182 215 / 0.18);
+  position: relative;
+  overflow-x: clip;
+}
+
+/* Lenis drives scrolling here; native smooth scrolling from the home styles would fight it. */
+:global(html):has(.world) {
+  scroll-behavior: auto !important;
+}
+
+.world :is(p, h3) {
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
+.world :is(h2, blockquote p, .spoken, .coda) {
+  text-wrap: balance;
+}
+
+/* Shared type */
+.kicker {
+  color: #b4a7bb;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.kicker span {
+  color: var(--home-accent);
+}
+
+.head h2 {
+  margin-top: 22px;
+  font-size: clamp(56px, 6.4vw, 112px);
+  line-height: 1.02;
+}
+
+.narration,
+.narrationWide {
+  display: grid;
+  gap: 1.4em;
+  max-width: 560px;
+  color: var(--narration);
+  font-size: 16.5px;
+  font-weight: 300;
+  line-height: 2.1;
+}
+
+.narrationWide {
+  max-width: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.tight {
+  gap: 0.5em;
+  line-height: 1.85;
+}
+
+.tight .spoken {
+  margin-top: 1.6em;
+}
+
+.spoken {
+  color: var(--home-fg);
+  font-size: 21px;
+  line-height: 1.75;
+}
+
+/* Gate: the closed laboratory door */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  background: #050507;
+}
+
+/* Keeps entrance.webp at its own 3:2 ratio so the seam stays on the door gap at any viewport. */
+.gateFrame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 150vh);
+  aspect-ratio: 3 / 2;
+  translate: -50% -50%;
+}
+
+.gateSlit {
+  position: absolute;
+  top: 14.6%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 61.6%;
+  background: linear-gradient(transparent, #f1e9f6 12%, #f1e9f6 88%, transparent);
+  box-shadow: 0 0 30px 6px rgb(205 182 215 / 0.5);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.gateCopy {
+  position: absolute;
+  bottom: 9%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  translate: -50% 0;
+}
+
+/* ENTER: no box, just the word standing on the light that leaks from the door. */
+.enter {
+  position: relative;
+  padding: 22px 8px 10px;
+  color: var(--home-fg);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.6em;
+  text-indent: 0.6em;
+  text-transform: uppercase;
+  text-shadow: 0 0 24px rgb(205 182 215 / 0.6);
+}
+
+.enter::before {
+  content: "";
+  position: absolute;
+  top: -34px;
+  left: 50%;
+  width: 1px;
+  height: 44px;
+  background: linear-gradient(transparent, #efe6f4);
+  transition: height 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.enter::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  height: 1px;
+  background: #efe6f4;
+  box-shadow: 0 0 12px rgb(205 182 215 / 0.8);
+  translate: -50% 0;
+  transition: width 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.enter span {
+  display: inline-block;
+  transition: letter-spacing 700ms cubic-bezier(0.22, 1, 0.36, 1), text-shadow 700ms;
+}
+
+.enter:hover span,
+.enter:focus-visible span {
+  letter-spacing: 0.9em;
+  text-shadow: 0 0 30px rgb(239 230 244 / 0.95);
+}
+
+.gateFrame img,
+.gateSlit {
+  transition: filter 900ms, box-shadow 900ms, width 900ms;
+}
+
+.gate:has(.enter:hover, .enter:focus-visible) .gateFrame img {
+  filter: brightness(1.3);
+}
+
+.gate:has(.enter:hover, .enter:focus-visible) .gateSlit {
+  width: 4px;
+  box-shadow: 0 0 70px 18px rgb(205 182 215 / 0.7);
+  filter: brightness(1.4);
+}
+
+.enter:hover::after,
+.enter:focus-visible::after {
+  width: 100%;
+}
+
+.enter:hover::before,
+.enter:focus-visible::before {
+  height: 56px;
+}
+
+.enter:focus-visible {
+  outline: none;
+}
+
+/* Full-screen stages */
+.stage {
+  position: relative;
+  height: 100svh;
+  min-height: 680px;
+  overflow: hidden;
+  background: #050507;
+}
+
+.media {
+  position: absolute;
+  inset: -3%;
+}
+
+.media img {
+  object-fit: cover;
+  will-change: transform, filter;
+}
+
+.mediaLeft img {
+  object-position: 30% 50%;
+}
+
+.shadeLeft,
+.shadeRight,
+.shadeCenter,
+.shadeSoft {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.shadeLeft {
+  background: linear-gradient(90deg, rgb(5 5 7 / 0.94) 0%, rgb(5 5 7 / 0.75) 34%, transparent 62%),
+    linear-gradient(transparent 70%, #09090c);
+}
+
+.shadeRight {
+  background: linear-gradient(270deg, rgb(5 5 7 / 0.92) 0%, rgb(5 5 7 / 0.6) 38%, transparent 62%),
+    linear-gradient(#09090c, transparent 14%, transparent 86%, #09090c);
+}
+
+.shadeCenter {
+  background: radial-gradient(ellipse at center, rgb(5 5 7 / 0.55), transparent 60%),
+    linear-gradient(#09090c, transparent 16%, transparent 84%, #09090c);
+}
+
+.shadeSoft {
+  background: linear-gradient(#09090c, rgb(9 9 12 / 0.25) 16%, rgb(9 9 12 / 0.25) 84%, #09090c);
+}
+
+.hallCopy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: center;
+  gap: 48px;
+  height: 100%;
+  padding: 80px 0 40px 6%;
+  max-width: 720px;
+}
+
+.hallCopy .narration {
+  font-size: 16px;
+  line-height: 2;
+}
+
+/* Text chapters between stages */
+.chapter {
+  width: min(1320px, calc(100% - 160px));
+  margin-inline: auto;
+  padding-block: 220px 160px;
+}
+
+.chapterTail {
+  width: min(1320px, calc(100% - 160px));
+  margin-inline: auto;
+  padding-block: 160px 40px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 96px;
+  align-items: start;
+}
+
+.split .narration {
+  padding-top: 52px;
+}
+
+.coda {
+  max-width: 720px;
+  margin: 160px auto 0;
+  color: var(--home-fg);
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.85;
+  text-align: center;
+}
+
+.chapterTail .coda {
+  margin-top: 0;
+}
+
+/* II. Matters */
+.matters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 140px 96px;
+  margin-top: 160px;
+}
+
+.matter:nth-child(even) {
+  margin-top: 220px;
+}
+
+.matterImage {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #050507;
+}
+
+.matterImage img {
+  object-fit: cover;
+  scale: 1.2;
+}
+
+.matter figcaption {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 24px;
+  margin-top: 30px;
+}
+
+.matter figcaption h3 {
+  grid-row: span 2;
+  order: -1;
+  font-size: 28px;
+  font-weight: 300;
+}
+
+.matter figcaption p:last-child {
+  color: var(--narration);
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.95;
+}
+
+/* Quotes over the seed and essence stages */
+.quote {
+  position: absolute;
+  inset: auto 0 14%;
+  z-index: 1;
+  text-align: center;
+  font-size: clamp(20px, 1.9vw, 30px);
+  font-weight: 300;
+  line-height: 1.6;
+  color: #f3eef6;
+  text-shadow: 0 0 40px rgb(5 5 7 / 0.9);
+}
+
+.quote span {
+  display: inline-block;
+}
+
+/* IV. Conditions. Humidity brings a soft haze instead of moving the scene. */
+.mist {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 32% 60%, rgb(205 182 215 / 0.16), transparent 55%),
+    radial-gradient(ellipse at 30% 95%, rgb(190 200 230 / 0.22), transparent 45%);
+  backdrop-filter: blur(1px);
+  animation: drift 9s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 40px -20px, -30px 10px; }
+}
+
+/* IV. Conditions */
+.conditions {
+  position: absolute;
+  top: 50%;
+  right: 8%;
+  z-index: 1;
+  display: grid;
+  gap: 40px;
+  width: min(360px, 30vw);
+  translate: 0 -50%;
+}
+
+.conditions li {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+  opacity: 0.22;
+}
+
+.conditions h3 {
+  margin: 8px 0 6px;
+  font-size: 22px;
+  font-weight: 300;
+}
+
+.conditions li p:last-child {
+  color: var(--narration);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.9;
+}
+
+/* VII. Form */
+.final {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.final h2 {
+  font-size: clamp(64px, 8vw, 144px);
+  line-height: 1;
+  text-shadow: 0 0 60px rgb(5 5 7 / 0.9);
+}
+
+.final h2 :is(span, em) {
+  display: inline-block;
+}
+
+
+/* Exit */
+.exit {
+  padding: 200px 0 140px;
+}
+
+.next {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: min(1480px, calc(100% - 96px));
+  margin-inline: auto;
+}
+
+/* Each exit is a lit doorway: the scene brightens and the arrow travels on hover. */
+.door {
+  position: relative;
+  display: block;
+  height: 58vh;
+  min-height: 420px;
+  overflow: hidden;
+  text-align: left;
+  background: #050507;
+}
+
+.door img {
+  object-fit: cover;
+  filter: brightness(0.35) saturate(0.8);
+  scale: 1.04;
+  transition: filter 1.2s, scale 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.door::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 35%, rgb(5 5 7 / 0.92));
+}
+
+.doorBody {
+  position: absolute;
+  inset: auto 48px 44px;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+}
+
+.doorBody strong {
+  font-size: clamp(48px, 4.4vw, 76px);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.doorText {
+  color: var(--narration);
+  font-size: 15px;
+  font-weight: 300;
+}
+
+.doorArrow {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  color: var(--home-fg);
+  font-size: 26px;
+  transition: translate 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.door:hover img,
+.door:focus-visible img {
+  filter: brightness(0.75) saturate(1);
+  scale: 1;
+}
+
+.door:hover .doorArrow,
+.door:focus-visible .doorArrow {
+  translate: 10px 0;
+}
+
+.door:focus-visible {
+  outline: 1px solid var(--home-accent);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mist { animation: none; }
+  .conditions li { opacity: 1; }
+}
+
+@media (max-width: 900px) {
+  .split, .matters, .next { grid-template-columns: 1fr; }
+  .matter:nth-child(even) { margin-top: 0; }
+  .chapter, .chapterTail { width: calc(100% - 48px); }
+  .conditions { right: 24px; width: 60vw; }
+}
