@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getIngredient, getPlant } from "@/data/catalog";
 import { blendEssenceCopy, blendPlantCopy } from "@/features/blend/blendLibraryCopy";
-import { FILE_NAMES, downloadBlob, type FileKey } from "@/lib/db";
+import { FILE_NAMES, downloadUrl, type FileKey } from "@/lib/db";
 import type { Step, StepStatus } from "@/lib/generation";
 import { useActiveBlend } from "@/stores";
 import { SynthesisScreen } from "./SynthesisScreen";
-import { retryStep, stepStatus, useGenerationRunner, useObjectUrl, useRecord } from "./useLocalRecord";
+import { retryStep, stepStatus, useGenerationRunner, useRecord } from "./useLocalRecord";
 
 type AssetState = { status: StepStatus; error?: string };
 
@@ -40,12 +40,7 @@ export function ResultView({ id }: { id: string }) {
   useGenerationRunner(record);
   const [tab, setTab] = useState<"image" | "model3d">("image");
 
-  const local = {
-    image: useObjectUrl(record?.image),
-    mood: useObjectUrl(record?.mood),
-    model3d: useObjectUrl(record?.model3d),
-  };
-  const url = (k: FileKey) => local[k];
+  const url = (k: FileKey) => record?.[k];
   const profile = record?.profile;
   const code = record?.code;
   const ingredientIds = record?.ingredientIds ?? [];
@@ -59,8 +54,8 @@ export function ResultView({ id }: { id: string }) {
   const reveal = useCallback(() => setPhase("revealed"), []);
 
   function download(k: FileKey) {
-    const blob = record?.[k];
-    if (blob) downloadBlob(blob, `${code}-${FILE_NAMES[k]}`);
+    const src = record?.[k];
+    if (src) void downloadUrl(src, `${code}-${FILE_NAMES[k]}`);
   }
 
   if (phase === "waiting" && record) return <SynthesisScreen record={record} complete={!generating} onDone={reveal} />;
@@ -74,7 +69,7 @@ export function ResultView({ id }: { id: string }) {
         ) : record === null ? (
           <>
             <p className="text-light">결과를 찾을 수 없습니다.</p>
-            <p className="max-w-md text-sm text-silver">결과는 이 브라우저에만 저장됩니다. BLEND LAB에서 향료를 골라 새로 만들어 주세요.</p>
+            <p className="max-w-md text-sm text-silver">결과는 이 브라우저의 기록에서만 열 수 있습니다. BLEND LAB에서 향료를 골라 새로 만들어 주세요.</p>
             <Link href="/blend" className="mt-4 font-mono text-[11px] tracking-[0.2em] text-light underline underline-offset-8">
               BLEND LAB
             </Link>

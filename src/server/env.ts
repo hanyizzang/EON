@@ -1,6 +1,6 @@
 import "server-only";
 
-export function env(name: "OPENAI_API_KEY" | "MESHY_API_KEY"): string {
+export function env(name: "OPENAI_API_KEY" | "MESHY_API_KEY" | "SUPABASE_URL" | "SUPABASE_SERVICE_ROLE_KEY"): string {
   const v = process.env[name];
   if (!v) throw new Error(`환경 변수 ${name}가 설정되지 않았습니다.`);
   return v;

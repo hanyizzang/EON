@@ -51,3 +51,6 @@ next-env.d.ts
 
 # python
 __pycache__/
+
+# supabase CLI 로컬 상태
+supabase/.temp/
