@@ -113,10 +113,10 @@ export function HomeView() {
           </div>
           <div className={styles.bottle} data-scroll-reveal="rise">
             <Image
-              src="/eon-home/perfume-lavender-cutout.webp"
-              alt="보랏빛 액체를 담은 곡선형 유리 향수병"
-              width={715}
-              height={822}
+              src="/eon-home/perfume-diora-cutout.webp"
+              alt="유리 잎에 감싸인 보랏빛 크리스털 향수병"
+              width={496}
+              height={852}
               unoptimized
             />
           </div>
