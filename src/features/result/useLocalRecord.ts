@@ -44,11 +44,11 @@ const STEPS: Record<Step, (r: ArchiveRecord) => Promise<Partial<ArchiveRecord>>>
       taskId = ((await (await api("/api/model", { method: "POST", body: r.image! })).json()) as { taskId: string }).taskId;
       await db.records.update(r.id, { meshyTaskId: taskId }); // 새로고침 후에도 같은 작업을 이어서 조회
     }
-    // ponytail: 고정 5초 간격·최대 15분. 필요하면 진행률 기반으로 조정.
-    for (let i = 0; i < 180; i++) {
+    // ponytail: 고정 2초 간격·최대 15분. 필요하면 진행률 기반으로 조정.
+    for (let i = 0; i < 450; i++) {
       const res = await api(`/api/model/${taskId}`);
       if (res.headers.get("content-type")?.includes("gltf")) return { model3d: await res.blob() };
-      await sleep(5000);
+      await sleep(2000);
     }
     throw new Error("3D 생성 시간이 초과되었습니다.");
   },

@@ -152,7 +152,8 @@ export async function generateShapeViews(bottle: Uint8Array): Promise<Uint8Array
           prompt: `${SHAPE_REFERENCE}
 ${view}`,
           size: "1024x1024",
-          quality: "high",
+          // 형상만 잡는 참조라 사용자에게 보이지 않는다. low로 3D 대기 시간을 줄인다.
+          quality: "low",
           output_format: "png",
         }),
       ),
