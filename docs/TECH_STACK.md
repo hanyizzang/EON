@@ -13,7 +13,7 @@
 | 응답 구조화 | Zod | AI 구조화 응답 스키마 |
 | 에셋 제작 | Blender | 식물, 향료, 공간 모델·렌더 |
 | AI | OpenAI API, GPT Image API, Meshy API | 향 프로파일·이미지·형상 참조 다각도 이미지·Multi-Image-to-3D |
-| 로컬 기록 | IndexedDB, Dexie.js | 생성 진행 상태, 메타데이터 및 Blob 저장 |
+| 기록 | Supabase Postgres·Storage | 생성 진행 상태, 메타데이터, 이미지·GLB 파일(2026-12-05 IndexedDB 대체) |
 | 배포 | Vercel | Next.js 배포 |
 | CI/CD | GitHub Actions, Vercel | lint, typecheck, 테스트, 빌드, 배포 |
 | 테스트 | Vitest, Playwright | 단위·통합·E2E |
@@ -21,18 +21,18 @@
 
 2026-12-03 결정: 생성은 브라우저가 단계별 API를 순서대로 호출하는 방식으로 단순화했다. Inngest, Upstash Redis/Ratelimit, Cloudflare R2, 익명 세션은 제외한다. 요청 횟수 제한은 공개 배포 전에 다시 검토한다.
 
-별도 Spring Boot/Python 서버, PostgreSQL/Supabase, Kafka, Kubernetes, Unity/Unreal, Framer Motion, WebGPU 전용 구현은 제외한다. 초기에 제안했던 Supabase는 최종 로컬 저장 중심 아키텍처에 의해 대체되었다. Node.js 서버 런타임에서 외부 API 및 비밀키를 관리한다.
+별도 Spring Boot/Python 서버, Kafka, Kubernetes, Unity/Unreal, Framer Motion, WebGPU 전용 구현은 제외한다. 2026-12-05: 기록 저장을 IndexedDB에서 Supabase로 옮겼다. Vercel 함수 응답 4.5MB 제한 때문에 GLB를 브라우저로 넘길 수 없어 서버가 직접 Storage에 저장한다. Node.js 서버 런타임에서 외부 API 및 비밀키를 관리한다.
 
 ## 논리 아키텍처
 ```mermaid
 flowchart TD
   B[Browser: Next.js React R3F] --> A[Next.js Route Handlers]
-  B --> D[IndexedDB / Dexie]
+  B --> D[Supabase Postgres / Storage]
   A --> O[OpenAI text]
   A --> I[GPT Image]
   A --> M[Meshy Multi-Image-to-3D]
 ```
-정적 식물·향료 카탈로그는 JSON/TypeScript 데이터로 관리하고 서버도 동일한 정본을 사용한다. 서버는 상태를 저장하지 않는다. 생성 진행 상태와 결과는 모두 브라우저 IndexedDB에 둔다. 각 API 호출은 단계 하나만 처리하고, 3D는 Meshy 작업 ID로 상태를 조회한다. 외부 API 키는 절대 브라우저에 전달하지 않는다.
+정적 식물·향료 카탈로그는 JSON/TypeScript 데이터로 관리하고 서버도 동일한 정본을 사용한다. 생성 진행 상태와 결과는 Supabase에 둔다. 브라우저는 localStorage의 익명 UUID(`x-owner` 헤더)로 자기 기록에 접근하고 DB에 직접 붙지 않는다(service role 키는 서버 전용, RLS 정책 없음). 각 API 호출은 단계 하나를 실행해 결과를 저장하고, 3D는 Meshy 작업 ID로 상태를 조회한다. 외부 API 키는 절대 브라우저에 전달하지 않는다.
 
 ## 폴더 구조 제안
 ```text
@@ -63,5 +63,5 @@ GLB/glTF, PBR 재질, 환경 HDRI. Meshopt 또는 Draco 압축, KTX2 텍스처, 
 - https://www.inngest.com/docs
 - https://upstash.com/docs/
 - https://developers.cloudflare.com/r2/
-- https://dexie.org/docs/
+- https://supabase.com/docs
 - https://vercel.com/docs

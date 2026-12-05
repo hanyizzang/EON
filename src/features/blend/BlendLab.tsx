@@ -64,8 +64,8 @@ export function BlendLab() {
       const id = await openRecord(selected);
       setActive(id);
       router.push(`/result/${id}`);
-    } catch {
-      setStatus({ busy: false, error: "브라우저 저장소를 열지 못했습니다. 저장 공간이나 시크릿 모드 설정을 확인해 주세요." });
+    } catch (e) {
+      setStatus({ busy: false, error: e instanceof Error ? e.message : "기록을 만들지 못했습니다." });
     }
   }
 

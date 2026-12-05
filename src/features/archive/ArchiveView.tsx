@@ -1,13 +1,11 @@
 "use client";
 
-import { liveQuery } from "dexie";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getIngredient } from "@/data/catalog";
 import { blendEssenceCopy } from "@/features/blend/blendLibraryCopy";
-import { useObjectUrl } from "@/features/result/useLocalRecord";
-import { FILE_NAMES, db, downloadBlob, type ArchiveRecord, type FileKey } from "@/lib/db";
+import { FILE_NAMES, downloadUrl, recordsApi, type ArchiveRecord, type FileKey } from "@/lib/db";
 import { playfairDisplay } from "@/lib/fonts";
 import styles from "./archive.module.css";
 
@@ -68,7 +66,7 @@ function toScent(record: DoneRecord): Scent {
 
 function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: DoneRecord) => void }) {
   const { record, material } = scent;
-  const photo = useObjectUrl(record?.image);
+  const photo = record?.image;
   const date = new Date(scent.createdAt);
   const dateLabel = Number.isNaN(date.getTime()) ? scent.createdAt : dateFormat.format(date).replaceAll("-", ".");
 
@@ -107,7 +105,7 @@ function ArchiveCard({ scent, onDelete }: { scent: Scent; onDelete: (record: Don
               {downloads.map(([key, label]) => {
                 const file = record[key];
                 return file && (
-                  <button key={key} type="button" onClick={() => downloadBlob(file, `${record.code}-${FILE_NAMES[key]}`)}>
+                  <button key={key} type="button" onClick={() => void downloadUrl(file, `${record.code}-${FILE_NAMES[key]}`)}>
                     {label} 다운로드
                   </button>
                 );
@@ -130,18 +128,17 @@ export function ArchiveView({ preview = false }: { preview?: boolean }) {
   useEffect(() => {
     if (preview) return;
     // 프로파일과 이미지가 나온 기록만 아카이브에 보인다. 진행 중·실패 기록은 RESULT에서 이어간다.
-    const subscription = liveQuery(async () =>
-      (await db.records.orderBy("createdAt").reverse().toArray()).filter((r): r is DoneRecord => Boolean(r.profile && r.image))).subscribe({
-      next: setRecords,
-      error: () => setError("저장된 기록을 불러오지 못했습니다."),
-    });
-    return () => subscription.unsubscribe();
+    recordsApi<ArchiveRecord[]>("").then(
+      (all) => setRecords(all.filter((r): r is DoneRecord => Boolean(r.profile && r.image))),
+      () => setError("저장된 기록을 불러오지 못했습니다."),
+    );
   }, [preview]);
 
   async function remove(record: DoneRecord) {
-    if (!confirm(`“${record.profile.name}” 기록을 이 브라우저에서 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) return;
+    if (!confirm(`“${record.profile.name}” 기록을 삭제할까요? 삭제하면 되돌릴 수 없습니다.`)) return;
     try {
-      await db.records.delete(record.id);
+      await recordsApi(`/${record.id}`, { method: "DELETE" });
+      setRecords((rs) => rs?.filter((r) => r.id !== record.id) ?? null);
       setError(undefined);
     } catch {
       setError("기록을 삭제하지 못했습니다. 다시 시도해 주세요.");
@@ -160,7 +157,7 @@ export function ArchiveView({ preview = false }: { preview?: boolean }) {
     <main className={`${styles.page}${populated ? ` ${styles.populated}` : ""}`}>
       <header className={styles.intro}>
         <div>
-          <p className="label">{populated ? "Archive" : "Archive · Local Records"}</p>
+          <p className="label">{populated ? "Archive" : "Archive · Records"}</p>
           <h1 className={playfairDisplay.className}>{populated ? "My Fragrance Archive" : "Your Synthesized Scents"}</h1>
         </div>
       </header>
