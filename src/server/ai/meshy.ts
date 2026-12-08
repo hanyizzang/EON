@@ -30,6 +30,9 @@ export async function createModelTask(shapeViews: Uint8Array[], original: Uint8A
       ai_model: MODELS.meshy,
       should_texture: true,
       enable_pbr: true,
+      // latest는 기본으로 리메시를 하지 않아 원본 메시(약 150만 삼각형, 40MB대)가 나와 Storage 50MB 한도에 걸린다.
+      should_remesh: true,
+      target_polycount: 100_000,
       target_formats: ["glb"],
     }),
   });
